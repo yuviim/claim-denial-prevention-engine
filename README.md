@@ -30,19 +30,9 @@ The persona switch is a demo control, not authentication.
 
 ## Architecture
 
-```
-  Dash Server (FirstPass UI, 10 screens) ──────────────┐
-        │ least-privilege DB user                        │ URL + token only
-        ▼                                                 ▼
-  ┌──────────────── Exasol ────────────────┐     integration service ──▶ CREATE CONNECTION / federated views
-  │ claims, scores, rules, alerts, logs     │     Ask MCP server (read-only) ◀── Claude (Ask FirstPass)
-  │ PYSHIELD script-language container:     │
-  │  denial_risk_scorer · prior_auth ·      │◀─── stream processor ◀── Kafka claims.submitted
-  │  coding_checker · drift · federation    │───▶ claims.scored / claims.alerts ──▶ alert dispatcher ──▶ Slack
-  │ BucketFS: models/v1                     │◀─── FHIR R4 sync ◀── EHR FHIR API (HAPI locally / Epic)
-  └─────────────────────────────────────────┘◀─── live federation ── PostgreSQL (EHR, payer portal)
-                                                  MLflow registry (model versions ↔ BucketFS)
-```
+<p align="center">
+  <img src="docs/architecture.svg" width="100%" alt="FirstPass architecture: PostgreSQL EHR and payer portal (live federation), EHR FHIR API (FHIR sync) and Kafka claims stream (stream processor) feed Exasol, which holds the claims data, runs the ML models as Python UDFs, federates sources and stores models in BucketFS; Exasol serves the FirstPass UI, Ask FirstPass (Claude via the read-only MCP server), the integration service, the alert dispatcher and the MLflow registry.">
+</p>
 
 ## Repository layout
 
