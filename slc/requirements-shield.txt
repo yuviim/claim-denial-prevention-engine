@@ -1,0 +1,8 @@
+# Added on top of the official python-3.12 SLC (which already ships numpy 1.26.4,
+# pandas 2.3.2, scikit-learn 1.7.2, scipy, joblib, pyarrow).
+# XGBoost's built-in pred_contribs gives exact TreeSHAP values, so the `shap` package
+# is not needed for the "top 3 risk factors" output.
+xgboost-cpu==3.4.1   # CPU-only build of xgboost (same `import xgboost`); plain `xgboost` drags in 206 MB of NVIDIA NCCL
+lightgbm==4.7.0
+# federation: live reads from the EHR PostgreSQL inside UDFs (credentials via Exasol CONNECTION)
+psycopg[binary]==3.2.13

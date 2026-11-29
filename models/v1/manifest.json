@@ -1,0 +1,118 @@
+{
+ "model_version": "v1",
+ "created_at": "2026-11-29T04:44:22+00:00",
+ "bucketfs_dir": "/buckets/bfsdefault/default/claims_shield/models/v1",
+ "training_window": {
+  "train_val": "< 2026-05-31",
+  "test": ">= 2026-05-31"
+ },
+ "rows": {
+  "train": 29475,
+  "val": 7369,
+  "test": 11444
+ },
+ "libraries": {
+  "python": "3.12.8",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "scikit-learn": "1.7.2",
+  "numpy": "1.26.4",
+  "pandas": "2.3.2",
+  "feature_lib": "1.1"
+ },
+ "models": {
+  "denial_risk_scorer": {
+   "file": "denial_risk_xgb.ubj",
+   "spec": "denial_risk_spec.json",
+   "threshold": 0.25999999999999995,
+   "metrics": {
+    "val": {
+     "roc_auc": 0.8963,
+     "pr_auc": 0.67773,
+     "brier": 0.04332,
+     "f1": 0.67055,
+     "precision": 0.63064,
+     "recall": 0.71584,
+     "base_rate": 0.08739
+    },
+    "test": {
+     "roc_auc": 0.74684,
+     "pr_auc": 0.29786,
+     "brier": 0.02638,
+     "f1": 0.37762,
+     "precision": 0.55385,
+     "recall": 0.28647,
+     "base_rate": 0.03294
+    }
+   }
+  },
+  "prior_auth_predictor": {
+   "file": "prior_auth_lgbm.txt",
+   "spec": "prior_auth_spec.json",
+   "threshold": 0.33999999999999997,
+   "metrics": {
+    "val": {
+     "roc_auc": 0.99642,
+     "pr_auc": 0.58026,
+     "brier": 0.00426,
+     "f1": 0.71141,
+     "precision": 0.58242,
+     "recall": 0.91379,
+     "base_rate": 0.00867,
+     "policy_recovery_auc": 1.0
+    },
+    "test": {
+     "roc_auc": 0.99949,
+     "pr_auc": 0.36161,
+     "brier": 0.00045,
+     "f1": 0.44444,
+     "precision": 0.28571,
+     "recall": 1.0,
+     "base_rate": 0.00039,
+     "policy_recovery_auc": 1.0
+    }
+   }
+  },
+  "coding_accuracy_checker": {
+   "file": "coding_checker.joblib",
+   "warn_threshold": 0.29,
+   "metrics": {
+    "val": {
+     "roc_auc": 0.89106,
+     "pr_auc": 0.47791,
+     "brier": 0.02959,
+     "f1": 0.56709,
+     "precision": 0.47184,
+     "recall": 0.71053,
+     "base_rate": 0.04641,
+     "edits_precision": 0.44349,
+     "edits_recall": 0.75731,
+     "combined_recall": 0.75731,
+     "combined_precision": 0.44349
+    },
+    "test": {
+     "roc_auc": 0.76699,
+     "pr_auc": 0.22769,
+     "brier": 0.01401,
+     "f1": 0.35152,
+     "precision": 0.40845,
+     "recall": 0.30851,
+     "base_rate": 0.01643,
+     "edits_precision": 0.40523,
+     "edits_recall": 0.32979,
+     "combined_recall": 0.32979,
+     "combined_precision": 0.40523
+    }
+   }
+  }
+ },
+ "files": {
+  "coding_checker.joblib": "0d422115a4ce261692018488ab691f7676ead3254cd747220361f5a9570ff395",
+  "denial_risk_spec.json": "f13e586513a3cdbb76c6519818e1e49fa2ae9585cfa754fe1ae7958e147f5760",
+  "denial_risk_xgb.ubj": "aa747c2bc80aacf9c8d2fe2c720d16bf00f68393514f62156870bf4995e140f6",
+  "parity_sample.json": "d8efa4ae4a35f42ea63918f3912fde197f22daaad38a654367489fe548b78d6a",
+  "prior_auth_lgbm.txt": "338e4ade5273bd86b3ae5d09f23e9d8193fbb9021f425c463c4a6347bc94833b",
+  "prior_auth_spec.json": "cfeef13a15a4f9391b55b86fa11da7094dbf532bae8cf87abfb31b48ac16abc9",
+  "shield_features.py": "03b960ba61682fc1c2c3c2fbaef2e9de76f8b0e3468714c77a139aef98930527"
+ }
+}

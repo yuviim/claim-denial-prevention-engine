@@ -1,0 +1,14 @@
+# Jupyter training env (Brick 4) — MUST match the PYSHIELD SLC (see slc/slc-freeze.txt),
+# otherwise joblib/pickle-serialized sklearn & LightGBM models can fail to load in the UDF.
+# On macOS use `xgboost` (the `xgboost-cpu` wheel is Linux-only); same library/version.
+numpy==1.26.4
+pandas==2.3.2
+scipy==1.16.2
+scikit-learn==1.7.2
+joblib==1.5.3
+pyarrow==21.0.0
+xgboost==3.4.1
+lightgbm==4.7.0
+pyexasol>=0.26
+jupyterlab
+mlflow

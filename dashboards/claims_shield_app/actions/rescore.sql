@@ -1,0 +1,1 @@
+EXECUTE SCRIPT STARTER_KIT.shield_score_claims('PENDING')

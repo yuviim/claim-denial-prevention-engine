@@ -1,0 +1,22 @@
+# Claims Shield custom Script Language Container (SLC)
+#
+# Extends the OFFICIAL Exasol SLC that the local runtime already uses
+# (standard-EXASOL-all-python-3.12, linux/arm64) instead of rebuilding a flavor from
+# scratch with exaslct. Same UDF client binary, same Python 3.12, same base packages -
+# we only ADD the gradient-boosting libraries.
+#
+# Base packages (numpy, pandas, scikit-learn, scipy, joblib, pyarrow...) are pinned via
+# a constraints file generated from the base image itself, so pip can never upgrade or
+# downgrade anything that existing UDFs depend on.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+COPY requirements-shield.txt /tmp/requirements-shield.txt
+
+RUN python3 -m pip freeze --all | grep -v ' @ ' > /tmp/base-constraints.txt \
+ && python3 -m pip install --no-cache-dir --break-system-packages \
+        -c /tmp/base-constraints.txt -r /tmp/requirements-shield.txt \
+ && python3 -c "import xgboost, lightgbm, sklearn, numpy, pandas; \
+print('xgboost', xgboost.__version__, '| lightgbm', lightgbm.__version__, \
+'| sklearn', sklearn.__version__, '| numpy', numpy.__version__, '| pandas', pandas.__version__)" \
+ && rm -f /tmp/requirements-shield.txt /tmp/base-constraints.txt

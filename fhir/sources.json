@@ -1,0 +1,26 @@
+{
+  "local-hapi": {
+    "description": "Local HAPI FHIR R4 server in the Exasol VM, synthetic data (fhir/seed_fhir.py)",
+    "base": "http://{vm_ip}:8090/fhir",
+    "auth": "none",
+    "patient_identifier_system": "urn:claims-shield:mrn",
+    "payer_identifier_system": "urn:claims-shield:payer",
+    "batch": 50,
+    "resources": ["Coverage", "ClaimResponse", "DocumentReference"]
+  },
+  "epic-sandbox": {
+    "description": "Epic on FHIR sandbox (synthetic patients). Needs a Backend Systems app registered on fhir.epic.com.",
+    "base": "https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4",
+    "auth": "smart-backend",
+    "token_url": "https://fhir.epic.com/interconnect-fhir-oauth/oauth2/token",
+    "client_id_file": "epic_sandbox_client_id",
+    "private_key_file": "fhir_backend_private_key.pem",
+    "kid": "claims-shield-1",
+    "alg": "RS384",
+    "patient_mode": "explicit",
+    "patient_identifier_system": "",
+    "payer_identifier_system": "",
+    "batch": 1,
+    "resources": ["Coverage", "DocumentReference"]
+  }
+}

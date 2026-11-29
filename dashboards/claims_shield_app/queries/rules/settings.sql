@@ -1,0 +1,3 @@
+SELECT setting_key AS SETTING_KEY, setting_value AS SETTING_VALUE, description AS DESCRIPTION,
+       TO_CHAR(updated_at, 'YYYY-MM-DD HH24:MI') AS UPDATED_AT, updated_by AS UPDATED_BY
+FROM STARTER_KIT.SHIELD_SETTINGS ORDER BY setting_key

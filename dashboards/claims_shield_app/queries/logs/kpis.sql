@@ -1,0 +1,11 @@
+-- Activity & logs, last {hours} hours
+SELECT COUNT(*) AS EVENTS,
+       SUM(CASE WHEN log_level = 'ERROR' THEN 1 ELSE 0 END) AS ERR_COUNT,
+       SUM(CASE WHEN log_level = 'WARN' THEN 1 ELSE 0 END) AS WARN_COUNT,
+       SUM(CASE WHEN tokens_in IS NOT NULL THEN 1 ELSE 0 END) AS LLM_CALLS,
+       CAST(COALESCE(SUM(cost_usd), 0) AS DOUBLE) AS LLM_COST,
+       (SELECT COUNT(*) FROM STARTER_KIT.CLAIM_ACTIONS
+        WHERE created_at > ADD_HOURS(CURRENT_TIMESTAMP, -{hours!d})) AS HUMAN_ACTIONS,
+       CAST(MEDIAN(CASE WHEN service = 'dash-app' AND event LIKE 'action:%' THEN duration_ms END) AS DOUBLE) AS P50_ACTION_MS
+FROM STARTER_KIT.SHIELD_LOG
+WHERE ts > ADD_HOURS(CURRENT_TIMESTAMP, -{hours!d})

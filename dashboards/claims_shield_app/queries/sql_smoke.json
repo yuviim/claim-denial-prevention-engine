@@ -1,0 +1,146 @@
+{
+  "queries/appeals/context.sql": {
+    "claim_id": "CLM00032454"
+  },
+  "queries/appeals/letters.sql": {
+    "claim_id": "CLM00032454"
+  },
+  "queries/appeals/phi.sql": {
+    "claim_id": "CLM00032454"
+  },
+  "queries/appeals/summary.sql": {
+    "payer": "UHC"
+  },
+  "queries/appeals/worklist.sql": {
+    "payer": "UHC",
+    "status": "NOT_STARTED"
+  },
+  "queries/claim_detail/explain.sql": {
+    "claim_id": "CLM00011659"
+  },
+  "queries/claim_detail/facts.sql": {
+    "claim_id": "CLM00011659"
+  },
+  "queries/claim_detail/pick_list.sql": {
+    "coder": "CDR031"
+  },
+  "queries/claim_detail/similar_carc.sql": {
+    "claim_id": "CLM00011659"
+  },
+  "queries/claim_detail/similar_examples.sql": {
+    "claim_id": "CLM00011659"
+  },
+  "queries/claim_detail/similar_summary.sql": {
+    "claim_id": "CLM00011659"
+  },
+  "queries/command_center/carc.sql": {
+    "coder": "CDR031",
+    "days": 90,
+    "payer": "UHC"
+  },
+  "queries/command_center/kpis.sql": {
+    "coder": "CDR031",
+    "days": 90,
+    "go_live": "2026-05-31",
+    "payer": "UHC"
+  },
+  "queries/command_center/ops_kpis.sql": {
+    "coder": "CDR031",
+    "days": 90,
+    "payer": "UHC"
+  },
+  "queries/command_center/payers.sql": {
+    "coder": "CDR031",
+    "days": 90
+  },
+  "queries/command_center/queue_mix.sql": {
+    "coder": "CDR031",
+    "payer": "UHC"
+  },
+  "queries/command_center/queue_top.sql": {
+    "coder": "CDR031",
+    "payer": "UHC"
+  },
+  "queries/command_center/trend.sql": {
+    "coder": "CDR031",
+    "payer": "UHC"
+  },
+  "queries/denial_analytics/breakdown.sql": {
+    "dim": "payer",
+    "go_live": "2026-05-31",
+    "payer": "UHC",
+    "window": "matched"
+  },
+  "queries/denial_analytics/by_category.sql": {
+    "go_live": "2026-05-31",
+    "payer": "UHC",
+    "window": "matched"
+  },
+  "queries/denial_analytics/kpis.sql": {
+    "go_live": "2026-05-31",
+    "payer": "UHC",
+    "window": "matched"
+  },
+  "queries/denial_analytics/treemap.sql": {
+    "era": "POST",
+    "go_live": "2026-05-31",
+    "payer": "UHC",
+    "window": "matched"
+  },
+  "queries/logs/feed.sql": {
+    "hours": 24,
+    "level": "INFO",
+    "service": "dash-app"
+  },
+  "queries/logs/kpis.sql": {
+    "hours": 24
+  },
+  "queries/logs/timeline.sql": {
+    "grain": "HH",
+    "hours": 24
+  },
+  "queries/model_health/calibration.sql": {
+    "days": 90
+  },
+  "queries/model_health/drift.sql": {
+    "go_live": "2026-05-31"
+  },
+  "queries/model_health/perf_monthly.sql": {
+    "threshold": 26.0
+  },
+  "queries/queue/detail.sql": {
+    "claim_id": "CLM00011659"
+  },
+  "queries/queue/history.sql": {
+    "claim_id": "CLM00011659"
+  },
+  "queries/queue/icd_options.sql": {
+    "cpt": "27447"
+  },
+  "queries/queue/rows.sql": {
+    "coder": "CDR031",
+    "payer": "UHC",
+    "route": "BLOCK"
+  },
+  "queries/queue/summary.sql": {
+    "coder": "CDR031",
+    "payer": "UHC"
+  },
+  "queries/rules/alert_events.sql": {
+    "alert_status": "OPEN"
+  },
+  "queries/rules/guardrail_impact.sql": {
+    "cf": "ON",
+    "pa_thr": 0.5
+  },
+  "queries/rules/payer_rules.sql": {
+    "payer": "UHC"
+  },
+  "queries/rules/queue_routes.sql": {
+    "payer": "UHC"
+  },
+  "queries/rules/sim_buckets.sql": {
+    "go_live": "2026-05-31",
+    "payer": "UHC"
+  }
+}
