@@ -316,12 +316,13 @@ function score(pred, params)
     ]], params)
 
     -- 2) prior auth + coding accuracy (SCALAR UDFs) + guardrails:
-    --    a hard coding-edit FAIL, or a likely PA requirement with no auth on file, may never
-    --    auto-submit - regardless of how low the denial-risk model scores the claim.
+    --    a hard coding-edit FAIL, or a PA requirement with no auth on file, may never auto-submit -
+    --    regardless of how low the denial-risk model scores the claim. The payer's published rule wins
+    --    over the PA model: the model only adds claims the rules don't cover (pa_probability >= threshold).
     query([[
         MERGE INTO claim_scores t
         USING (
-            SELECT claim_id, has_prior_auth,
+            SELECT claim_id, has_prior_auth, requires_prior_auth,
                    prior_auth_predictor(payer_id, payer_type, cpt_code, plan_type, place_of_service,
                                         specialty, amount, units, patient_age) AS pa_probability,
                    coding_accuracy_checker(cpt_code, icd10_code, modifier, service_date, specialty,
@@ -337,11 +338,13 @@ function score(pred, params)
                 NULLIF(TRIM(
                     CASE WHEN :cf_on = 1 AND JSON_VALUE(u.coding_result, '$.verdict') = 'FAIL'
                          THEN 'Coding edit failed: ' || JSON_VALUE(u.coding_result, '$.reasons[0].rule') || '. ' END ||
-                    CASE WHEN u.pa_probability >= :pa_thr AND u.has_prior_auth = 0
+                    CASE WHEN u.requires_prior_auth = 1 AND u.has_prior_auth = 0
+                         THEN 'Payer rule requires prior auth for this CPT, none on file.'
+                         WHEN u.pa_probability >= :pa_thr AND u.has_prior_auth = 0
                          THEN 'Likely requires prior auth, none on file.' END), '') END,
             t.recommended_action = CASE WHEN t.recommended_action = 'AUTO_SUBMIT'
                  AND ((:cf_on = 1 AND JSON_VALUE(u.coding_result, '$.verdict') = 'FAIL')
-                      OR (u.pa_probability >= :pa_thr AND u.has_prior_auth = 0))
+                      OR (u.has_prior_auth = 0 AND (u.requires_prior_auth = 1 OR u.pa_probability >= :pa_thr)))
                  THEN 'REVIEW' ELSE t.recommended_action END
     ]], params)
 

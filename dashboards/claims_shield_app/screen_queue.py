@@ -252,9 +252,15 @@ def _render_panel(d, icd_opts, hist, persona, base=""):
 
     history = _history(hist)
 
-    pa_text = (f"Payer rule: {'auth required' if int(num(d.get('REQ_PA'))) == 1 else 'no auth required'} "
-               f"\u00b7 on file: {d.get('PA_NUMBER') or 'none'} \u00b7 LightGBM: "
-               f"{num(d.get('PA_PROB')):.0%} chance of a CO-197 denial if sent without an auth")
+    req_pa, on_file = int(num(d.get("REQ_PA"))) == 1, d.get("PA_NUMBER")
+    model_pa = f"model estimate {num(d.get('PA_PROB')):.0%} chance of a CO-197 denial without an auth"
+    if req_pa and not on_file:
+        pa_text = ("Payer rule: auth required \u00b7 on file: none \u2192 cannot auto-submit "
+                   f"(the payer rule overrides the model; {model_pa})")
+    elif req_pa:
+        pa_text = f"Payer rule: auth required \u00b7 on file: {on_file} \u2713"
+    else:
+        pa_text = f"Payer rule: no auth required \u00b7 on file: {on_file or 'none'} \u00b7 {model_pa}"
     filing = d.get("FILING_DAYS_LEFT")
     filing_text = ("—" if filing is None else
                    (f"{int(num(filing))} of {int(num(d.get('FILING_LIMIT')))} days left" if num(filing) >= 0 else

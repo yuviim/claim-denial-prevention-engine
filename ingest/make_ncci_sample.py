@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -56,32 +56,44 @@ def main():
                          WHERE cpt_code = {c} AND is_valid""", {"c": cpt}).fetchval()
         return v or fallback
 
-    # four different synthetic members (one visit each), active coverage, real provider NPIs
-    bases = c.execute("""
-        SELECT e.member_id, c.payer_id, p.name, pv.npi, c.icd10_code, c.place_of_service
-        FROM STARTER_KIT.CLAIMS c
-        JOIN STARTER_KIT.ELIGIBILITY e ON e.patient_id = c.patient_id AND e.payer_id = c.payer_id
-             AND CURRENT_DATE BETWEEN e.effective_date AND COALESCE(e.term_date, DATE '9999-12-31')
-        JOIN STARTER_KIT.PAYERS p ON p.payer_id = c.payer_id
-        JOIN STARTER_KIT.PROVIDERS pv ON pv.provider_id = c.provider_id
-        WHERE c.status = 'PAID' AND c.claim_id LIKE 'CLM0%' AND c.cpt_code = '99213'
-        ORDER BY c.claim_id LIMIT 4""").fetchall()
-    if len(bases) < 4:
-        raise SystemExit("not enough synthetic members with active coverage")
+    def template(cpt):
+        """A real demo visit for this procedure: member with active coverage, the provider (NPI) who performs it,
+        its usual place of service and diagnosis - so the test claim looks like a real one of its kind."""
+        return c.execute("""
+            SELECT e.member_id, c.payer_id, p.name, pv.npi, c.icd10_code, c.place_of_service
+            FROM STARTER_KIT.CLAIMS c
+            JOIN STARTER_KIT.ELIGIBILITY e ON e.patient_id = c.patient_id AND e.payer_id = c.payer_id
+                 AND CURRENT_DATE BETWEEN e.effective_date AND COALESCE(e.term_date, DATE '9999-12-31')
+            JOIN STARTER_KIT.PAYERS p ON p.payer_id = c.payer_id
+            JOIN STARTER_KIT.PROVIDERS pv ON pv.provider_id = c.provider_id
+            WHERE c.claim_id LIKE 'CLM0%' AND c.cpt_code = {c}
+            ORDER BY c.claim_id LIMIT 1""", {"c": cpt}).fetchone()
+
+    def charge(cpt, default):
+        v = c.execute("""SELECT MEDIAN(amount) FROM STARTER_KIT.CLAIMS
+                         WHERE claim_id LIKE 'CLM0%' AND cpt_code = {c}""", {"c": cpt}).fetchval()
+        return round(float(v), 2) if v else default
+
+    def anchor(pair):        # the visit is modelled on whichever code of the pair the demo data knows
+        return template(pair[0]) or template(pair[1]) or template("99213")
+
+    bases = [anchor(p0), anchor(p1), anchor(p1), template("99213")]
+    if not all(bases):
+        raise SystemExit("no synthetic members with active coverage")
     today = date.today()
-    stamp = f"{today:%y%m%d}{date.today().toordinal() % 100:02d}"
+    stamp = datetime.now().strftime("%y%m%d%H%M")
 
     def line(cpt, mod, icd, charge):
         return {"cpt": cpt, "mod": mod, "icd": icd, "charge": charge}
 
     scen = [
-        ("never together, no modifier", [line(p0[0], None, icd_for(p0[0], bases[0][4]), 420.0),
-                                         line(p0[1], None, icd_for(p0[1], bases[0][4]), 160.0)]),
-        ("modifier allowed, no modifier", [line(p1[0], None, icd_for(p1[0], bases[1][4]), 380.0),
-                                           line(p1[1], None, icd_for(p1[1], bases[1][4]), 140.0)]),
-        ("modifier allowed, modifier 59", [line(p1[0], None, icd_for(p1[0], bases[2][4]), 380.0),
-                                           line(p1[1], "59", icd_for(p1[1], bases[2][4]), 140.0)]),
-        ("control, single line", [line("99213", None, icd_for("99213", bases[3][4]), 130.0)]),
+        ("never together, no modifier", [line(p0[0], None, icd_for(p0[0], bases[0][4]), charge(p0[0], 420.0)),
+                                         line(p0[1], None, icd_for(p0[1], bases[0][4]), charge(p0[1], 160.0))]),
+        ("modifier allowed, no modifier", [line(p1[0], None, icd_for(p1[0], bases[1][4]), charge(p1[0], 380.0)),
+                                           line(p1[1], None, icd_for(p1[1], bases[1][4]), charge(p1[1], 140.0))]),
+        ("modifier allowed, modifier 59", [line(p1[0], None, icd_for(p1[0], bases[2][4]), charge(p1[0], 380.0)),
+                                           line(p1[1], "59", icd_for(p1[1], bases[2][4]), charge(p1[1], 140.0))]),
+        ("control, single line", [line("99213", None, icd_for("99213", bases[3][4]), charge("99213", 130.0))]),
     ]
     body = [seg("ST", "837", "0001", "005010X222A1"),
             seg("BHT", "0019", "00", "FPNCCI", f"{today:%Y%m%d}", "1200", "CH"),
