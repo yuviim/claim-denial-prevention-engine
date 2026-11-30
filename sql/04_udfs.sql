@@ -265,7 +265,8 @@ CREATE TABLE IF NOT EXISTS claim_scores (
     pa_probability      DOUBLE,
     coding_verdict      VARCHAR(4),
     coding_result       VARCHAR(4000),
-    override_reason     VARCHAR(200),    -- why a guardrail escalated AUTO_SUBMIT -> REVIEW
+    override_reason     VARCHAR(600),    -- why a guardrail escalated the action (coding, PA, NCCI)
+    ncci_edit           VARCHAR(300),    -- CMS NCCI PTP conflict with another line of the same visit (if any)
     scored_at           TIMESTAMP     NOT NULL,
     CONSTRAINT pk_claim_scores PRIMARY KEY (claim_id) ENABLE,
     CONSTRAINT fk_scores_claim FOREIGN KEY (claim_id) REFERENCES claims (claim_id) DISABLE
@@ -279,12 +280,13 @@ CREATE TABLE IF NOT EXISTS claim_scores (
 CREATE OR REPLACE SCRIPT shield_lib AS
 function score(pred, params)
     -- guardrails are configurable on Screen 8 (SHIELD_SETTINGS); safe defaults if the table is missing/unreadable
-    params.pa_thr, params.cf_on = 0.5, 1
+    params.pa_thr, params.cf_on, params.nc_on = 0.5, 1, 1
     local ok, st = pquery([[SELECT setting_key, setting_value FROM shield_settings]])
     if ok then
         for i = 1, #st do
             if st[i].SETTING_KEY == 'pa_guardrail_prob' then params.pa_thr = tonumber(st[i].SETTING_VALUE) or 0.5 end
             if st[i].SETTING_KEY == 'coding_fail_guardrail' and st[i].SETTING_VALUE == 'OFF' then params.cf_on = 0 end
+            if st[i].SETTING_KEY == 'ncci_guardrail' and st[i].SETTING_VALUE == 'OFF' then params.nc_on = 0 end
         end
     end
     -- 1) denial risk (SET UDF, batched)
@@ -343,6 +345,51 @@ function score(pred, params)
                  THEN 'REVIEW' ELSE t.recommended_action END
     ]], params)
 
+    -- 2b) CMS NCCI procedure-to-procedure edits (reference/load_ncci.py): a line whose CPT is the column-2 code
+    --     of an active edit with another line of the SAME patient, provider and date of service is denied by
+    --     Medicare unless the edit allows a modifier (indicator 1) and an NCCI-associated modifier is present.
+    --     Indicator 0 -> BLOCK (never payable together); indicator 1 without modifier -> AUTO_SUBMIT becomes REVIEW.
+    --     Skipped when the edits are not loaded or the guardrail is OFF on Screen 8.
+    local has_ncci = pquery([[SELECT 1 FROM ncci_ptp_edits WHERE FALSE]])
+    if has_ncci and params.nc_on == 1 then
+        query([[
+            MERGE INTO claim_scores t
+            USING (
+                SELECT p.claim_id, x.mi, x.msg
+                FROM (SELECT claim_id FROM claim_features_v WHERE ]] .. pred .. [[) p
+                LEFT JOIN (
+                    SELECT claim_id, mi, msg FROM (
+                        SELECT b.claim_id, e.modifier_indicator AS mi,
+                               'NCCI PTP edit: CPT ' || b.cpt_code || ' is bundled into CPT ' || a.cpt_code ||
+                               ' (claim ' || a.claim_id || ', same patient, provider and date); ' ||
+                               CASE e.modifier_indicator WHEN '0' THEN 'never payable together.'
+                                    ELSE 'add an NCCI-associated modifier (59/XE/XS/XP/XU) only if distinct.' END AS msg,
+                               ROW_NUMBER() OVER (PARTITION BY b.claim_id ORDER BY e.modifier_indicator, a.claim_id) AS rn
+                        FROM claims b
+                        JOIN claims a ON a.patient_id = b.patient_id AND a.provider_id = b.provider_id
+                                     AND a.service_date = b.service_date AND a.claim_id <> b.claim_id
+                        JOIN ncci_ptp_edits e ON e.column1_code = a.cpt_code AND e.column2_code = b.cpt_code
+                                     AND b.service_date >= e.effective_date
+                                     AND (e.deletion_date IS NULL OR b.service_date <= e.deletion_date)
+                        WHERE b.claim_id IN (SELECT claim_id FROM claim_features_v WHERE ]] .. pred .. [[)
+                          AND (e.modifier_indicator = '0'
+                               OR (e.modifier_indicator = '1' AND (b.modifier IS NULL OR b.modifier NOT IN
+                                   ('59','XE','XS','XP','XU','25','57','91','24','27','78','79','LT','RT',
+                                    'E1','E2','E3','E4','F1','F2','F3','F4','F5','F6','F7','F8','F9','FA',
+                                    'TA','T1','T2','T3','T4','T5','T6','T7','T8','T9','RC','LC','LD','LM','RI'))))
+                    ) WHERE rn = 1
+                ) x ON x.claim_id = p.claim_id
+            ) u ON t.claim_id = u.claim_id
+            WHEN MATCHED THEN UPDATE SET
+                t.ncci_edit = u.msg,
+                t.override_reason = CASE WHEN u.msg IS NULL THEN t.override_reason
+                                         ELSE SUBSTR(TRIM(u.msg || ' ' || COALESCE(t.override_reason, '')), 1, 600) END,
+                t.recommended_action = CASE WHEN u.mi = '0' THEN 'BLOCK'
+                                            WHEN u.mi = '1' AND t.recommended_action = 'AUTO_SUBMIT' THEN 'REVIEW'
+                                            ELSE t.recommended_action END
+        ]], params)
+    end
+
     -- 3) write the headline score back onto the claim
     query([[
         MERGE INTO claims c
@@ -396,7 +443,7 @@ SELECT c.claim_id, c.service_date, c.payer_id, py.name AS payer_name, c.provider
            AS days_left_to_filing_limit,
        sc.risk_score, sc.risk_band, sc.recommended_action, sc.top_factors,
        sc.pa_probability, CASE WHEN c.prior_auth_number IS NOT NULL THEN 1 ELSE 0 END AS has_prior_auth,
-       sc.coding_verdict, sc.coding_result, sc.override_reason,
+       sc.coding_verdict, sc.coding_result, sc.override_reason, sc.ncci_edit,
        sc.model_version, sc.scored_at
 FROM claims c
 JOIN payers py          ON py.payer_id = c.payer_id

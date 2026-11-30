@@ -82,6 +82,8 @@ Imported files (Integrations > Import data): IMPORT_BATCHES (file_name, file_typ
 
 REAL public benchmarks (CMS Transparency in Coverage PUF, HealthCare.gov insurers, 2024 claims; label them as real public data, and the claims data as synthetic): BENCHMARK_ISSUER_DENIALS (issuer_name, state_code, claims_received_in, claims_denied_in, denial_rate_in, appeals_filed, appeals_overturned) and BENCHMARK_DENIAL_REASONS (reason, firstpass_category, denials).
 
+CMS NCCI procedure-to-procedure edits (real CMS reference data): NCCI_PTP_EDITS (column1_code, column2_code, effective_date, deletion_date, modifier_indicator 0=never together / 1=allowed with modifier / 9=n.a., rationale). CLAIM_SCORES.ncci_edit holds a claim's NCCI conflict.
+
 Streaming, rules, alerts and operations:
 - STREAM_INGEST (claim_id, batch_id, topic, kafka_partition, kafka_offset, event_ts, ingested_at): claims that \
 arrived on Kafka topic claims.submitted (claim IDs starting CLM9) and were scored in-database; join CLAIM_SCORES.

@@ -11,9 +11,15 @@ SELECT q.claim_id AS CLAIM_ID, TO_CHAR(q.service_date, 'YYYY-MM-DD') AS SERVICE_
        q.recommended_action AS REC_ACTION, JSON_VALUE(q.top_factors, '$[0].label') AS TOP_FACTOR,
        q.coding_verdict AS CODING, CAST(q.pa_probability AS DOUBLE) AS PA_PROB, q.has_prior_auth AS HAS_PA,
        q.days_left_to_filing_limit AS FILING_DAYS_LEFT, q.override_reason AS OVERRIDE_REASON,
-       la.action_type AS LAST_ACTION
+       la.action_type AS LAST_ACTION, m.source_ref AS SOURCE_REF,
+       -- short guardrail label for the grid (full text in OVERRIDE_REASON, shown as tooltip)
+       CASE WHEN q.ncci_edit IS NOT NULL
+                 THEN 'NCCI: ' || q.cpt_code || ' bundled into ' || SUBSTR(q.ncci_edit, INSTR(q.ncci_edit, 'into CPT ') + 9, 5)
+            WHEN q.override_reason LIKE 'Coding edit failed%' THEN 'Coding edit failed'
+            WHEN q.override_reason LIKE '%prior auth%' THEN 'Prior auth missing' END AS GUARDRAIL
 FROM STARTER_KIT.v_presubmit_queue q
 LEFT JOIN last_act la ON la.claim_id = q.claim_id AND la.rn = 1
+LEFT JOIN STARTER_KIT.import_claim_map m ON m.claim_id = q.claim_id
 WHERE ({route!s} IS NULL OR q.recommended_action = {route!s})
   AND ({payer!s} IS NULL OR q.payer_id = {payer!s})
   AND ({coder!s} IS NULL OR q.coder_id = {coder!s})

@@ -22,11 +22,15 @@ LEGACY_ICD_HINT = re.compile(r"^[A-Z]\d{2}\.\d$")  # e.g. M54.5 / K21.0 -> look 
 
 COLUMNS = [
     {"field": "CLAIM_ID", "headerName": "Claim", "pinned": "left", "width": 132, "cellClass": "mono"},
+    {"field": "SOURCE_REF", "headerName": "Source claim #", "width": 150, "cellClass": "mono",
+     "headerTooltip": "Claim number from the imported 837P / CSV file (blank for demo claims)"},
     {"field": "REC_ACTION", "headerName": "Route", "width": 128,
      "valueFormatter": {"function": "({BLOCK: '⛔ Block', REVIEW: '⚠ Review', "
                                     "AUTO_SUBMIT: '✓ Auto-submit'})[params.value] || params.value"},
      "cellClassRules": {"route-block": "x == 'BLOCK'", "route-review": "x == 'REVIEW'",
                         "route-auto": "x == 'AUTO_SUBMIT'"}},
+    {"field": "GUARDRAIL", "headerName": "Guardrail", "width": 260, "tooltipField": "OVERRIDE_REASON",
+     "headerTooltip": "Hard rule that overrides the model: CMS NCCI edit, coding edit or missing prior auth"},
     {"field": "RISK_SCORE", "headerName": "Risk", "width": 86, "type": "rightAligned", "sort": None,
      "valueFormatter": {"function": "params.value == null ? '' : d3.format('.0f')(params.value)"},
      "cellStyle": {"function": "({background: 'linear-gradient(90deg, #cde2fb ' + params.value + '%, "
@@ -70,7 +74,7 @@ def layout(params=None):
                       dcc.Dropdown(id="q-payer", options=[], value=None, placeholder="All payers",
                                    className="dd")], className="filter filter-payer"),
             html.Div([html.Label("Search", htmlFor="q-search"),
-                      dcc.Input(id="q-search", type="search", placeholder="Claim, payer, code…",
+                      dcc.Input(id="q-search", type="search", placeholder="Claim, source #, payer, code, NCCI…",
                                 debounce=False, className="input")], className="filter"),
             html.Div([
                 html.Button("↻ Re-score queue", id="q-rescore", n_clicks=0, className="btn",
