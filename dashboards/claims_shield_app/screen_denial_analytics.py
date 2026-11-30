@@ -7,7 +7,7 @@ normalised per 1,000 adjudicated claims. Claims < 30 days old are excluded (not 
 """
 import dash_ag_grid as dag
 import plotly.graph_objects as go
-from dash import Input, Output, dcc, html
+from dash import ALL, Input, Output, State, ctx, dcc, html, no_update
 
 from ui import (LOADER, GOOD_TEXT, CRITICAL, INK2, MUTED, SERIES_1, base_fig, card, error_box, kpi, message_fig, num,
                 pct, usd)
@@ -15,18 +15,6 @@ from ui import (LOADER, GOOD_TEXT, CRITICAL, INK2, MUTED, SERIES_1, base_fig, ca
 Q = "queries/denial_analytics/"
 GO_LIVE = "2026-05-31"
 PRE_COLOR, POST_COLOR = "#a9a8a2", SERIES_1
-# Treemap uses ONE hue: tiles carry identity through direct labels + 2px gaps; area carries size.
-# (6 categorical hues fail the all-pairs CVD/normal-vision check for adjacent treemap tiles -
-#  validated with the dataviz palette validator - so category is never encoded by colour alone.)
-TILE, TILE_TEXT = SERIES_1, "#ffffff"
-# Sequential blue ramp (validated palette steps 250..650; no step lighter than 250 on a light surface):
-# darker = larger share of denials. Light steps carry dark ink, dark steps white text (contrast both ways).
-RAMP = [(0.30, "#104281", "#ffffff"), (0.15, "#1c5cab", "#ffffff"), (0.08, "#2a78d6", "#ffffff"),
-        (0.04, "#5598e7", "#0f172a"), (0.0, "#86b6ef", "#0f172a")]
-
-
-def _shade(share):
-    return next((c, t) for lo, c, t in RAMP if share >= lo)
 
 
 def _per_k(n, d):
@@ -65,8 +53,9 @@ def layout(params=None):
         html.Div([
             card("Root causes before vs after", "Denials per 1,000 adjudicated claims, by CARC category",
                  dcc.Loading(html.Div(id="da-dumbbell"), **LOADER)),
-            card("Root-cause map", "Category › CARC › payer · click to drill in",
-                 dcc.Loading(dcc.Graph(id="da-treemap", config={"displayModeBar": False}), **LOADER),
+            card("Where denials come from", "Ranked by share of denials · click a row: category › CARC code › payer",
+                 html.Div([dcc.Store(id="da-cause-path", data=[]),
+                           dcc.Loading(html.Div(id="da-causes"), **LOADER)]),
                  extra=html.Div([
                      dcc.RadioItems(id="da-era", value="POST", inline=True, className="seg seg-sm",
                                     options=[{"label": "After", "value": "POST"}, {"label": "Before", "value": "PRE"}]),
@@ -132,44 +121,61 @@ def _dumbbell(items, fmt, height_per=44, unit="", vfmt=None, min_height=0):
     return dcc.Graph(figure=fig, config={"displayModeBar": False})
 
 
-def _treemap(rows, measure):
+def _causes(rows, measure, path):
+    """Ranked drill-down list: category -> CARC -> payer. Bar length = share of the level's largest row;
+    one hue (indigo) only - identity is carried by the text label, never by colour."""
     if not rows:
-        return message_fig("No denials in this window", 440)
+        return html.Div("No denials in this window.", className="card-sub")
     key = "DENIALS" if measure == "count" else "DENIED_AMT"
-    ids, labels, parents, values, hover = ["root"], ["All denials"], [""], [0], [""]
-    cats, carcs = {}, {}
-    for r in rows:
-        v = num(r[key])
-        cats[r["CATEGORY"]] = cats.get(r["CATEGORY"], 0) + v
-        ck = (r["CATEGORY"], r["CARC"])
-        carcs.setdefault(ck, {"v": 0, "desc": r["DESCRIPTION"], "check": r["SHIELD_CHECK"]})["v"] += v
-    fmt = (lambda x: f"{x:,.0f} denials") if measure == "count" else usd
-    for cat, v in cats.items():
-        ids.append(f"c/{cat}"), labels.append(cat), parents.append("root"), values.append(v)
-        hover.append(fmt(v))
-    for (cat, carc), info in carcs.items():
-        ids.append(f"k/{cat}/{carc}"), labels.append(carc), parents.append(f"c/{cat}"), values.append(info["v"])
-        hover.append(f"{fmt(info['v'])}<br>{info['desc']}<br>Caught pre-submit by: {info['check']}")
-    for r in rows:
-        ids.append(f"p/{r['CATEGORY']}/{r['CARC']}/{r['PAYER']}"), labels.append(r["PAYER"])
-        parents.append(f"k/{r['CATEGORY']}/{r['CARC']}"), values.append(num(r[key]))
-        hover.append(f"{fmt(num(r[key]))} · {usd(r['RECOVERED'])} recovered on appeal")
-    values[0] = sum(cats.values())
-    total = values[0] or 1
-    shades = [("#ffffff", "#0f172a")] + [_shade(v / total) for v in values[1:]]
-    fig = base_fig(440)
-    fig.add_trace(go.Treemap(
-        ids=ids, labels=labels, parents=parents, values=values, branchvalues="total",
-        marker=dict(colors=[c for c, _ in shades], line=dict(color="#ffffff", width=3), cornerradius=6,
-                    pad=dict(t=22, l=3, r=3, b=3)),
-        maxdepth=2, textfont=dict(color=[t for _, t in shades], size=13),
-        texttemplate="<b>%{label}</b><br>%{percentRoot:.0%}", textposition="top left", customdata=hover,
-        hovertemplate="<b>%{label}</b><br>%{customdata}<br>%{percentRoot:.1%} of all denials<extra></extra>",
-        root=dict(color="#ffffff"), pathbar=dict(visible=True, thickness=24, textfont=dict(color=INK2, size=12)),
-        tiling=dict(packing="squarify", pad=3),
-    ))
-    fig.update_layout(margin=dict(l=0, r=0, t=4, b=0), uniformtext=dict(minsize=11, mode="hide"))
-    return fig
+    fmt = (lambda x: f"{x:,.0f}") if measure == "count" else usd
+    total = sum(num(r[key]) for r in rows) or 1
+    level = len(path)
+    if level == 0:
+        sel, by, sub = rows, "CATEGORY", None
+    elif level == 1:
+        sel, by, sub = [r for r in rows if r["CATEGORY"] == path[0]], "CARC", "DESCRIPTION"
+    else:
+        sel, by, sub = [r for r in rows if r["CATEGORY"] == path[0] and r["CARC"] == path[1]], "PAYER", None
+    groups = {}
+    for r in sel:
+        g = groups.setdefault(r[by], {"v": 0.0, "rec": 0.0, "sub": r.get(sub) if sub else None,
+                                      "check": r["SHIELD_CHECK"]})
+        g["v"] += num(r[key])
+        g["rec"] += num(r["RECOVERED"])
+    if not groups:
+        return html.Div("Nothing left to show here.", className="card-sub")
+    parent = sum(g["v"] for g in groups.values()) or 1
+    top = max(g["v"] for g in groups.values()) or 1
+    items = []
+    for name, g in sorted(groups.items(), key=lambda kv: -kv[1]["v"]):
+        meta = []
+        if level == 1:
+            meta.append(f"{g['sub']} · caught before submission by: {g['check']}")
+        if level == 2:
+            meta.append(f"{usd(g['rec'])} recovered on appeal")
+        label = html.Div([html.Div(name, className="cause-name"),
+                          html.Div(meta[0], className="cause-meta") if meta else None], className="cause-label")
+        bar = html.Div(html.Div(className="cause-fill", style={"width": f"{max(g['v'] / top * 100, 1.5):.1f}%"}),
+                       className="cause-track")
+        val = html.Div([html.B(f"{g['v'] / total:.0%}"),
+                        html.Span(f" {fmt(g['v'])}" + (" denials" if measure == "count" else ""),
+                                  className="cause-meta")], className="cause-val")
+        if level < 2:
+            items.append(html.Button([label, bar, val, html.Span("›", className="cause-go")],
+                                     id={"type": "da-cause-row", "key": name}, n_clicks=0, className="cause-row"))
+        else:
+            items.append(html.Div([label, bar, val, html.Span()], className="cause-row cause-leaf"))
+    crumbs = [html.Button("All denials", id={"type": "da-cause-crumb", "depth": 0}, n_clicks=0,
+                          className="crumb" + (" crumb-on" if level == 0 else ""))]
+    for i, pth in enumerate(path, 1):
+        crumbs += [html.Span("›", className="crumb-sep"),
+                   html.Button(pth, id={"type": "da-cause-crumb", "depth": i}, n_clicks=0,
+                               className="crumb" + (" crumb-on" if i == level else ""))]
+    note = None
+    if level:
+        note = html.Div(f"{fmt(parent)}{' denials' if measure == 'count' else ''} · {parent / total:.0%} of all "
+                        "denials in this window", className="card-sub cause-note")
+    return html.Div([html.Div(crumbs, className="crumbs"), note, html.Div(items, className="cause-list")])
 
 
 def _benchmark(k, dist, reasons, demo):
@@ -353,13 +359,29 @@ def register(app, db):
                                     f" at {pct(w_post)} (was {pct(w_pre)}). Review its payer rules and thresholds."]))
         return cards, note, dumbbell, html.Ul(bullets, className="insights")
 
-    @app.callback(Output("da-treemap", "figure"), Input("da-payer", "value"), Input("da-window", "value"),
-                  Input("da-era", "value"), Input("da-measure", "value"))
-    def treemap(payer, window, era, measure):
+    @app.callback(Output("da-cause-path", "data"),
+                  Input({"type": "da-cause-row", "key": ALL}, "n_clicks"),
+                  Input({"type": "da-cause-crumb", "depth": ALL}, "n_clicks"),
+                  Input("da-payer", "value"), Input("da-window", "value"), Input("da-era", "value"),
+                  State("da-cause-path", "data"), prevent_initial_call=True)
+    def cause_path(_rows, _crumbs, _payer, _window, _era, path):
+        trig = ctx.triggered_id
+        path = path or []
+        if isinstance(trig, dict):
+            if not (ctx.triggered and ctx.triggered[0].get("value")):
+                return no_update
+            if trig["type"] == "da-cause-row":
+                return (path + [trig["key"]])[:2]
+            return path[:trig["depth"]]
+        return []                                           # filter changed: back to the top level
+
+    @app.callback(Output("da-causes", "children"), Input("da-payer", "value"), Input("da-window", "value"),
+                  Input("da-era", "value"), Input("da-measure", "value"), Input("da-cause-path", "data"))
+    def causes(payer, window, era, measure, path):
         rows = q("treemap.sql", window=window, payer=payer or "", era=era)
         if has_error(rows):
-            return message_fig("Query failed: " + str(rows[0]["_error"])[:140], 440)
-        return _treemap(rows, measure)
+            return error_box("Query failed: " + str(rows[0]["_error"])[:140])
+        return _causes(rows, measure, path or [])
 
     @app.callback(Output("da-breakdown", "children"), Input("da-payer", "value"), Input("da-window", "value"),
                   Input("da-dim", "value"))

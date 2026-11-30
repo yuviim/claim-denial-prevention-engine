@@ -2,11 +2,11 @@
 Screen 6 - Ask Shield: natural-language questions answered through the Exasol MCP server.
 
 Free-form questions: Claude (claude-opus-5-5) explores the schema and writes SQL via MCP tools.
-Example questions and "Write SQL yourself" go straight to the MCP server (no API key needed).
-Every answer shows the exact SQL that produced it. All SQL runs as CLAIMS_SHIELD_ASK:
+Example questions go straight to the MCP server (no API key needed).
+Answers show the result, chart and summary; the SQL is not shown on screen but is kept in the activity log.
+All SQL runs as CLAIMS_SHIELD_ASK:
 read-only and without PHI tables, enforced by Exasol + the MCP server.
 """
-import json
 import time
 
 import dash_ag_grid as dag
@@ -36,13 +36,6 @@ def layout(params=None):
             html.Div([html.Span("Try:", className="card-sub")] + [
                 html.Button(ex["q"], id={"type": "ask-ex", "index": i}, n_clicks=0, className="chip-btn")
                 for i, ex in enumerate(EXAMPLES)], className="examples"),
-            html.Details([
-                html.Summary("Write SQL yourself (read-only, runs through the same MCP server)"),
-                dcc.Textarea(id="ask-sql", className="textarea mono-area",
-                             value="SELECT payer_id, COUNT(*) AS claims\nFROM STARTER_KIT.CLAIMS\nGROUP BY payer_id\n"
-                                   "ORDER BY claims DESC"),
-                html.Button("Run SQL", id="ask-run-sql", n_clicks=0, className="btn"),
-            ], className="details"),
         ], className="card"),
         dcc.Loading(html.Div(id="ask-result"), **LOADER),
         html.Div(id="ask-history-view"),
@@ -87,7 +80,7 @@ def _chart(cols, rows, kind, x, y):
     return dcc.Graph(figure=fig, config={"displayModeBar": False})
 
 
-def _result(title, summary, sql, cols, rows, chart, persona, meta=None, steps=None):
+def _result(title, summary, cols, rows, chart, persona, meta=None):
     blocked = askshield.claim_level_columns(cols) if persona == "cfo" else []
     if blocked:
         body = html.Div(f"This result lists individual claims ({', '.join(blocked)}). The CFO view shows aggregates "
@@ -100,25 +93,12 @@ def _result(title, summary, sql, cols, rows, chart, persona, meta=None, steps=No
             style={"height": f"{min(420, 48 + 38 * max(len(rows), 1))}px", "width": "100%"},
             dashGridOptions={"rowHeight": 36, "headerHeight": 36})
         body = html.Div([c for c in (_chart(cols, rows, *chart) if chart else None, grid) if c is not None])
-    step_list = None
-    if steps:
-        step_list = html.Details([
-            html.Summary(f"How Claude got there: {len(steps)} MCP tool call{'s' if len(steps) != 1 else ''}"),
-            html.Ol([html.Li([html.B(s["tool"]), " ",
-                              html.Code(json.dumps(s["input"], default=str)[:400]),
-                              html.Span(" ✓" if s["ok"] else f" ✗ {s['detail'][:200]}",
-                                        className="ok" if s["ok"] else "late")]) for s in steps],
-                    className="steps"),
-        ], className="details")
     return html.Section([
         html.Div([html.H2(title), html.Span(meta or "", className="card-sub")], className="card-head"),
         html.P(summary, className="answer") if summary else None,
         body,
-        html.H3("SQL", className="sub-h"),
-        html.Pre(sql.strip(), className="sql"),
-        html.P(f"{len(rows):,} row{'s' if len(rows) != 1 else ''} · executed by the Exasol MCP server as "
-               "CLAIMS_SHIELD_ASK (read-only, no PHI tables)", className="card-sub"),
-        step_list,
+        html.P(f"{len(rows):,} row{'s' if len(rows) != 1 else ''} · read-only, no patient-identifying data",
+               className="card-sub"),
     ], className="card")
 
 
@@ -135,34 +115,26 @@ def register(app, db):
         chips.append(html.Span(f"✨ Claude on ({askshield.MODEL})", className="llm-on") if key else
                      html.Span(["Free-form questions need an Anthropic key: run ",
                                 html.Code("~/dashserverskills/setup-llm-key.sh"),
-                                ". Example questions and SQL work without one."], className="llm-off"))
+                                ". Example questions work without one."], className="llm-off"))
         return chips, not (ok and key)
 
     @app.callback(Output("ask-result", "children"), Output("ask-history", "data"),
                   Input("ask-go", "n_clicks"), Input({"type": "ask-ex", "index": ALL}, "n_clicks"),
-                  Input("ask-run-sql", "n_clicks"),
-                  State("ask-q", "value"), State("ask-sql", "value"), State("persona", "value"),
+                  State("ask-q", "value"), State("persona", "value"),
                   State("coder", "value"), State("ask-history", "data"), prevent_initial_call=True)
-    def run(_go, _ex, _sql, question, sql_text, persona, coder, history):
+    def run(_go, _ex, question, persona, coder, history):
         trig = ctx.triggered_id
         if not ctx.triggered or not ctx.triggered[0].get("value"):
             return no_update, no_update
         history = history or []
         t0 = time.perf_counter()
-        kind = "ask_example" if isinstance(trig, dict) else ("ask_sql" if trig == "ask-run-sql" else "ask_question")
+        kind = "ask_example" if isinstance(trig, dict) else "ask_question"
         try:
             if isinstance(trig, dict) and trig.get("type") == "ask-ex":
                 ex = EXAMPLES[trig["index"]]
                 cols, rows = askshield.run_sql(ex["sql"])
-                out = _result(ex["q"], None, ex["sql"], cols, rows, ex["chart"], persona,
-                              meta="example · pre-validated SQL")
+                out = _result(ex["q"], None, cols, rows, ex["chart"], persona, meta="example question")
                 label = ex["q"]
-            elif trig == "ask-run-sql":
-                if not (sql_text or "").strip():
-                    return html.Div("Enter a SELECT statement.", className="banner banner-warn"), no_update
-                cols, rows = askshield.run_sql(sql_text)
-                out = _result("Your SQL", None, sql_text, cols, rows, ("table", "", ""), persona, meta="manual SQL")
-                label = "SQL: " + " ".join(sql_text.split())[:80]
             else:
                 if not (question or "").strip():
                     return html.Div("Type a question first.", className="banner banner-warn"), no_update
@@ -170,8 +142,8 @@ def register(app, db):
                 a = r["answer"]
                 meta = (f"{r['model']} · {r['seconds']:.0f}s · {r['usage']['input']:,} in / "
                         f"{r['usage']['output']:,} out tokens ({r['usage']['cache_read']:,} cached)")
-                out = _result(a["title"], a["summary"], a["sql"], r["columns"], r["rows"],
-                              (a["chart_type"], a["x_column"], a["y_column"]), persona, meta=meta, steps=r["steps"])
+                out = _result(a["title"], a["summary"], r["columns"], r["rows"],
+                              (a["chart_type"], a["x_column"], a["y_column"]), persona, meta=meta)
                 label = question.strip()
                 db.log("ask_question", actor=persona, duration_ms=(time.perf_counter() - t0) * 1000,
                        tokens_in=r["usage"]["input"], tokens_out=r["usage"]["output"],
@@ -182,7 +154,7 @@ def register(app, db):
         except askshield.AskError as e:
             # blocked queries (PHI / writes) are security-relevant: keep them in the log
             db.log(kind + "_failed", "WARN", actor=persona, duration_ms=(time.perf_counter() - t0) * 1000,
-                   details={"error": str(e)[:500], "sql": (sql_text or "")[:1000] if kind == "ask_sql" else None})
+                   details={"error": str(e)[:500]})
             return error_box(str(e)), no_update
         if kind != "ask_question":
             db.log(kind, actor=persona, duration_ms=(time.perf_counter() - t0) * 1000, details={"label": label[:300]})

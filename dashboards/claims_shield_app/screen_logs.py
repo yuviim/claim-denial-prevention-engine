@@ -12,7 +12,7 @@ from ui import INK2, base_fig, card, error_box, kpi, message_fig, num, usd, LOAD
 Q = "queries/logs/"
 WINDOWS = [(1, "1 hour"), (24, "24 hours"), (168, "7 days")]
 # fixed hue per service (colour follows the entity, never its rank); validated slots 1-3 + neutral
-SERVICE_COLORS = {"dash-app": "#2a78d6", "stream-processor": "#eb6834", "claim-simulator": "#1baf7a",
+SERVICE_COLORS = {"dash-app": "#4338ca", "stream-processor": "#eb6834", "claim-simulator": "#1baf7a",
                   "integration-service": "#eda100", "fhir-sync": "#e87ba4", "alert-dispatcher": "#6250d6"}
 # validated categorical slots 1-5 + 7 in fixed order (green/red skipped: they read as status); legend + table view
 # provide the relief the contrast check asks for

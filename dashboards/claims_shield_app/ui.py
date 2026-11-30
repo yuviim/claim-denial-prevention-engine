@@ -44,7 +44,7 @@ def actor(persona, coder):
 # ------------------------------------------------------------------------------------------
 INK, INK2, MUTED = "#0f172a", "#475569", "#64748b"          # slate text ramp (FirstPass clean-light theme)
 SURFACE, GRID, AXIS, BAND = "#ffffff", "#e2e8f0", "#cbd5e1", "#f1f5f9"
-SERIES_1, DE_EMPHASIS = "#2a78d6", "#d9d8d2"
+SERIES_1, DE_EMPHASIS = "#4338ca", "#d9d8d2"
 GOOD_TEXT, CRITICAL = "#006300", "#d03b3b"
 STATUS = {  # reserved status colours - always paired with an icon and a label
     "BLOCK": {"color": "#d03b3b", "icon": "⛔", "label": "Block", "hint": "Fix before submitting"},
