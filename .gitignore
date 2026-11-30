@@ -37,3 +37,10 @@ scale/results.json
 .DS_Store
 .idea/
 .vscode/
+
+# CMS reference downloads (re-downloadable; NCCI files contain AMA-licensed CPT content: never commit)
+reference/benchmarks/
+reference/ncci/
+
+# Blue Button sandbox responses (synthetic, but per-beneficiary): local only
+fhir/bluebutton_samples/

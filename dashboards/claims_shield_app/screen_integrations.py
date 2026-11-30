@@ -10,6 +10,7 @@ import dash_ag_grid as dag
 import plotly.graph_objects as go
 from dash import Input, Output, dcc, html
 
+import import_ui
 import sources_ui
 from ui import INK2, SERIES_1, STATUS, base_fig, card, error_box, kpi, message_fig, num
 
@@ -27,6 +28,8 @@ def layout(params=None):
         dcc.Tabs(id="in-tabs", value=tab, className="tabs", parent_className="tabs-wrap", children=[
             dcc.Tab(label="Data sources", value="sources", className="tab", selected_className="tab-on",
                     children=sources_ui.layout()),
+            dcc.Tab(label="Import data", value="import", className="tab", selected_className="tab-on",
+                    children=import_ui.layout()),
             dcc.Tab(label="EHR findings", value="ehr", className="tab", selected_className="tab-on", children=[
                 dcc.Loading(html.Div(id="in-fed-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
                 card("Hospital EHR (PostgreSQL) \u00b7 federated live",
@@ -53,6 +56,7 @@ def layout(params=None):
 
 def register(app, db):
     sources_ui.register(app, db)
+    import_ui.register(app, db)
     has_error = db.has_error
     inputs = [Input("in-refresh", "n_clicks"), Input("in-tick", "n_intervals")]
 

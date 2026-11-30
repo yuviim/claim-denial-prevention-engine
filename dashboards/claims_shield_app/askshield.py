@@ -78,6 +78,10 @@ verification_source, coverage_status): billed payer vs the payer the EHR verifie
 
 User-added data sources (Integrations > Add data source): live federated views in schema FEDERATED, listed in FEDERATED.SOURCE_TABLES (source_name, src_schema, src_table, view_name) with FEDERATED.DATA_SOURCES; if a question is about such a source (e.g. remittances, contracts), look them up there first. View names are FEDERATED."<NAME>__<TABLE>".
 
+Imported files (Integrations > Import data): IMPORT_BATCHES (file_name, file_type 837P | 835 | CSV_CLAIMS | CSV_REMITS, inserted, updated, denials, loaded_at, loaded_by), REMIT_ADJUSTMENTS (claim_id, group_code, carc, amount, rarc, remit_date: every 835 adjustment). Imported claims have claim_id starting 'IM'.
+
+REAL public benchmarks (CMS Transparency in Coverage PUF, HealthCare.gov insurers, 2024 claims; label them as real public data, and the claims data as synthetic): BENCHMARK_ISSUER_DENIALS (issuer_name, state_code, claims_received_in, claims_denied_in, denial_rate_in, appeals_filed, appeals_overturned) and BENCHMARK_DENIAL_REASONS (reason, firstpass_category, denials).
+
 Streaming, rules, alerts and operations:
 - STREAM_INGEST (claim_id, batch_id, topic, kafka_partition, kafka_offset, event_ts, ingested_at): claims that \
 arrived on Kafka topic claims.submitted (claim IDs starting CLM9) and were scored in-database; join CLAIM_SCORES.

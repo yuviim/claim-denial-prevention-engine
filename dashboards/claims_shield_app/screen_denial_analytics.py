@@ -9,7 +9,7 @@ import dash_ag_grid as dag
 import plotly.graph_objects as go
 from dash import Input, Output, dcc, html
 
-from ui import (GOOD_TEXT, CRITICAL, INK2, SERIES_1, base_fig, card, error_box, kpi, message_fig, num,
+from ui import (GOOD_TEXT, CRITICAL, INK2, MUTED, SERIES_1, base_fig, card, error_box, kpi, message_fig, num,
                 pct, usd)
 
 Q = "queries/denial_analytics/"
@@ -19,6 +19,14 @@ PRE_COLOR, POST_COLOR = "#a9a8a2", SERIES_1
 # (6 categorical hues fail the all-pairs CVD/normal-vision check for adjacent treemap tiles -
 #  validated with the dataviz palette validator - so category is never encoded by colour alone.)
 TILE, TILE_TEXT = SERIES_1, "#ffffff"
+# Sequential blue ramp (validated palette steps 250..650; no step lighter than 250 on a light surface):
+# darker = larger share of denials. Light steps carry dark ink, dark steps white text (contrast both ways).
+RAMP = [(0.30, "#104281", "#ffffff"), (0.15, "#1c5cab", "#ffffff"), (0.08, "#2a78d6", "#ffffff"),
+        (0.04, "#5598e7", "#0f172a"), (0.0, "#86b6ef", "#0f172a")]
+
+
+def _shade(share):
+    return next((c, t) for lo, c, t in RAMP if share >= lo)
 
 
 def _per_k(n, d):
@@ -48,6 +56,12 @@ def layout(params=None):
         dcc.Loading(html.Div(id="da-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
         card("What changed", "Generated from the numbers below, every figure read from Exasol",
              dcc.Loading(html.Div(id="da-insights"), type="dot", color=SERIES_1)),
+        card("Industry benchmark \u00b7 real CMS data",
+             "How often US insurers deny claims: CMS Transparency in Coverage public use file "
+             "(HealthCare.gov insurers, in-network claims). Context for the demo numbers, not a like-for-like "
+             "comparison: insurer-side, all claim types.",
+             dcc.Loading(html.Div(id="da-benchmark"), type="dot", color=SERIES_1),
+             extra=html.Span("REAL DATA", className="pill pill-live")),
         html.Div([
             card("Root causes before vs after", "Denials per 1,000 adjudicated claims, by CARC category",
                  dcc.Loading(html.Div(id="da-dumbbell"), type="dot", color=SERIES_1)),
@@ -74,39 +88,48 @@ def layout(params=None):
 # ------------------------------------------------------------------------------------------
 # Figures
 # ------------------------------------------------------------------------------------------
-def _dumbbell(items, fmt, height_per=34, unit=""):
-    """items: [{label, pre, post, hover}] -> before (grey) vs after (blue) dumbbell, one shared axis."""
+def _dumbbell(items, fmt, height_per=44, unit="", vfmt=None, min_height=0):
+    """items: [{label, pre, post, hover}] -> before (grey) vs after (blue) dumbbell on one shared axis, with a
+    right-hand column 'before -> after  change' so the numbers never sit on top of the marks."""
     items = [i for i in items if i["pre"] is not None or i["post"] is not None]
     if not items:
         return message_fig("No adjudicated claims for this selection")
+    vfmt = vfmt or (lambda v: f"{v:.1f}")
     items.sort(key=lambda i: num(i["pre"]))
     labels = [i["label"] for i in items]
     pre = [i["pre"] for i in items]
     post = [i["post"] for i in items]
-    fig = base_fig(70 + height_per * len(items))
+    fig = base_fig(max(min_height, 78 + height_per * len(items)))
     for lab, a, b in zip(labels, pre, post):
         if a is not None and b is not None:
-            fig.add_shape(type="line", x0=a, x1=b, y0=lab, y1=lab, line=dict(color="#d9d8d2", width=3), layer="below")
+            fig.add_shape(type="line", x0=a, x1=b, y0=lab, y1=lab, line=dict(color="#cbd5e1", width=4), layer="below")
     fig.add_trace(go.Scatter(x=pre, y=labels, mode="markers", name="Before go-live",
-                             marker=dict(size=11, color=PRE_COLOR, line=dict(color="#fcfcfb", width=2)),
+                             marker=dict(size=12, color=PRE_COLOR, line=dict(color="#ffffff", width=2)),
                              customdata=[i["hover"] for i in items],
                              hovertemplate="<b>%{y}</b><br>Before: " + fmt[0] + "<br>%{customdata}<extra></extra>"))
-    texts = []
-    for a, b in zip(pre, post):
-        c = _chg(a, b) if a is not None and b is not None else None
-        texts.append("" if c is None else f"{c:+.0%}")
-    fig.add_trace(go.Scatter(x=post, y=labels, mode="markers+text", name="After go-live", text=texts,
-                             textposition="middle right", textfont=dict(color=INK2, size=11),
-                             marker=dict(size=11, color=POST_COLOR, line=dict(color="#fcfcfb", width=2)),
+    fig.add_trace(go.Scatter(x=post, y=labels, mode="markers", name="After go-live",
+                             marker=dict(size=12, color=POST_COLOR, line=dict(color="#ffffff", width=2)),
                              customdata=[i["hover"] for i in items],
                              hovertemplate="<b>%{y}</b><br>After: " + fmt[1] + "<br>%{customdata}<extra></extra>"))
+    # right-hand value column (text tokens; the change carries a status colour + arrow, never colour alone)
+    fig.add_annotation(x=1.02, y=1.0, xref="paper", yref="paper", xanchor="left", yanchor="bottom", showarrow=False,
+                       text="<b>before → after</b>", font=dict(size=11, color=INK2))
+    for lab, a, b in zip(labels, pre, post):
+        c = _chg(a, b) if a is not None and b is not None else None
+        vals = f"{vfmt(a) if a is not None else '—'} → {vfmt(b) if b is not None else '—'}"
+        if c is None:
+            chg = ""
+        else:
+            arrow, col = ("▼", "#067647") if c < 0 else ("▲", "#b42318")
+            chg = f"  <span style='color:{col}'><b>{arrow} {abs(c):.0%}</b></span>"
+        fig.add_annotation(x=1.02, y=lab, xref="paper", yref="y", xanchor="left", showarrow=False,
+                           text=f"<span style='color:#0f172a'>{vals}</span>{chg}", font=dict(size=12))
     hi = max(num(v) for v in pre + post if v is not None) or 1
     fig.update_layout(showlegend=True, legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom",
                                                    font=dict(color=INK2, size=12)),
-                      margin=dict(l=8, r=40, t=36, b=24))
-    fig.update_xaxes(range=[0, hi * 1.18], showgrid=True, gridcolor="#eeede8", ticksuffix=unit,
-                     tickformat=fmt[2])
-    fig.update_yaxes(showgrid=False, tickfont=dict(color=INK2))
+                      margin=dict(l=8, r=170, t=40, b=28))
+    fig.update_xaxes(range=[0, hi * 1.08], showgrid=True, gridcolor="#eef2f6", ticksuffix=unit, tickformat=fmt[2])
+    fig.update_yaxes(showgrid=False, tickfont=dict(color="#0f172a", size=12.5))
     return dcc.Graph(figure=fig, config={"displayModeBar": False})
 
 
@@ -133,23 +156,106 @@ def _treemap(rows, measure):
         parents.append(f"k/{r['CATEGORY']}/{r['CARC']}"), values.append(num(r[key]))
         hover.append(f"{fmt(num(r[key]))} · {usd(r['RECOVERED'])} recovered on appeal")
     values[0] = sum(cats.values())
+    total = values[0] or 1
+    shades = [("#ffffff", "#0f172a")] + [_shade(v / total) for v in values[1:]]
     fig = base_fig(440)
     fig.add_trace(go.Treemap(
         ids=ids, labels=labels, parents=parents, values=values, branchvalues="total",
-        marker=dict(colors=["#fcfcfb"] + [TILE] * (len(ids) - 1), line=dict(color="#fcfcfb", width=2)),
-        maxdepth=2, insidetextfont=dict(color=TILE_TEXT, size=13), textinfo="label+value+percent root",
-        texttemplate="%{label}<br>%{percentRoot:.0%}", customdata=hover,
+        marker=dict(colors=[c for c, _ in shades], line=dict(color="#ffffff", width=3), cornerradius=6,
+                    pad=dict(t=22, l=3, r=3, b=3)),
+        maxdepth=2, textfont=dict(color=[t for _, t in shades], size=13),
+        texttemplate="<b>%{label}</b><br>%{percentRoot:.0%}", textposition="top left", customdata=hover,
         hovertemplate="<b>%{label}</b><br>%{customdata}<br>%{percentRoot:.1%} of all denials<extra></extra>",
-        root=dict(color="#fcfcfb"), pathbar=dict(visible=True, textfont=dict(color=INK2)),
+        root=dict(color="#ffffff"), pathbar=dict(visible=True, thickness=24, textfont=dict(color=INK2, size=12)),
+        tiling=dict(packing="squarify", pad=3),
     ))
-    fig.update_layout(margin=dict(l=0, r=0, t=28, b=0))
+    fig.update_layout(margin=dict(l=0, r=0, t=4, b=0), uniformtext=dict(minsize=11, mode="hide"))
     return fig
+
+
+def _benchmark(k, dist, reasons, demo):
+    stats = html.Div([
+        html.Div([html.Div(f"{num(k['WEIGHTED_RATE']):.1%}", className="src-stat-v"),
+                  html.Div("of in-network claims denied, all insurers", className="src-stat-k")], className="imp-stat"),
+        html.Div([html.Div(f"{num(k['MEDIAN_RATE']):.1%}", className="src-stat-v"),
+                  html.Div("median insurer", className="src-stat-k")], className="imp-stat"),
+        html.Div([html.Div(f"{num(k['P25_RATE']):.0%}\u2013{num(k['P75_RATE']):.0%}", className="src-stat-v"),
+                  html.Div("middle half of insurers", className="src-stat-k")], className="imp-stat"),
+        html.Div([html.Div(f"{num(k['APPEAL_OVERTURN_RATE']):.0%}", className="src-stat-v"),
+                  html.Div("of internal appeals overturned", className="src-stat-k")], className="imp-stat"),
+        html.Div([html.Div(f"{num(k['CLAIMS']) / 1e6:,.0f}M", className="src-stat-v"),
+                  html.Div(f"claims \u00b7 {int(num(k['INSURERS']))} insurers \u00b7 {int(num(k['DATA_YEAR']))}",
+                           className="src-stat-k")], className="imp-stat"),
+    ], className="imp-stats")
+    # distribution of insurer denial rates, with the demo's synthetic rates marked
+    f1 = base_fig(300)
+    f1.add_trace(go.Bar(x=[num(r["BIN_PCT"]) + 1 for r in dist], y=[num(r["INSURERS"]) for r in dist],
+                        width=1.7, marker=dict(color="#94a3b8", cornerradius=3), name="Insurers",
+                        customdata=[[int(num(r["BIN_PCT"])), int(num(r["BIN_PCT"])) + 2, num(r["CLAIMS"]) / 1e6]
+                                    for r in dist],
+                        hovertemplate="%{customdata[0]}\u2013%{customdata[1]}% denied: <b>%{y}</b> insurers"
+                                      "<br>%{customdata[2]:,.1f}M claims<extra></extra>"))
+    # reference lines carry identity through a legend (not floating labels that collide when values are close)
+    med = num(k["MEDIAN_RATE"])
+    lines = [(med, f"Median insurer {med:.1%} (real)", "#0f172a", "dash")]
+    for era, label, color, dash in (("PRE", "Demo before go-live", PRE_COLOR, "dot"),
+                                    ("POST", "Demo after go-live", SERIES_1, "solid")):
+        if demo.get(era) is not None:
+            lines.append((demo[era], f"{label} {demo[era]:.1%} (synthetic)", color, dash))
+    for v, label, color, dash in lines:
+        f1.add_vline(x=v * 100, line=dict(color=color, width=2, dash=dash))
+        f1.add_trace(go.Scatter(x=[None], y=[None], mode="lines", name=label,
+                                line=dict(color=color, width=2, dash=dash), hoverinfo="skip"))
+    f1.update_layout(showlegend=True, legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom",
+                                                  font=dict(size=11, color=INK2), traceorder="normal"))
+    f1.data[0].showlegend = False
+    f1.update_xaxes(title=dict(text="in-network claims denied (%)", font=dict(size=11, color=MUTED)), ticksuffix="%",
+                    range=[0, max(num(r["BIN_PCT"]) for r in dist) + 4])
+    f1.update_yaxes(title=dict(text="insurers", font=dict(size=11, color=MUTED)))
+    f1.update_layout(margin=dict(l=8, r=16, t=46, b=8))
+    # real reason mix
+    rs = sorted(reasons, key=lambda r: num(r["SHARE"]))
+    f2 = base_fig(300)
+    f2.add_trace(go.Bar(x=[num(r["SHARE"]) for r in rs], y=[r["REASON"] for r in rs], orientation="h",
+                        marker=dict(color=SERIES_1, cornerradius=3),
+                        text=[f"{num(r['SHARE']):.0%}" for r in rs], textposition="outside", cliponaxis=False,
+                        textfont=dict(color=INK2, size=11), customdata=[[num(r["DENIALS"]) / 1e6, r["CATEGORY"]] for r in rs],
+                        hovertemplate="<b>%{y}</b><br>%{customdata[0]:,.1f}M denials \u00b7 %{x:.1%}<br>"
+                                      "FirstPass category: %{customdata[1]}<extra></extra>"))
+    f2.update_xaxes(visible=False, range=[0, max(num(r["SHARE"]) for r in rs) * 1.18])
+    f2.update_yaxes(tickfont=dict(color="#0f172a", size=11.5))
+    f2.update_layout(margin=dict(l=8, r=30, t=8, b=8), bargap=0.35)
+    return html.Div([
+        stats,
+        html.Div([html.Div([html.Div("Insurers by denial rate", className="step-h"),
+                            dcc.Graph(figure=f1, config={"displayModeBar": False})]),
+                  html.Div([html.Div("Why insurers deny (share of denials with a reported reason)", className="step-h"),
+                            dcc.Graph(figure=f2, config={"displayModeBar": False})])], className="grid-2"),
+        html.P(["Source: ", html.A(k["SOURCE_DESC"], href="https://catalog.data.gov/dataset/transparency-in-coverage-puf-py2026",
+                                   target="_blank"),
+                ". Insurers with \u2265 1,000 in-network claims; suppressed cells excluded. CMS: denial rates are "
+                "issuer-reported and not necessarily indicative of plan quality. Demo lines are FirstPass synthetic data."],
+               className="card-sub"),
+    ])
 
 
 # ------------------------------------------------------------------------------------------
 # Callbacks
 # ------------------------------------------------------------------------------------------
 def register(app, db):
+    @app.callback(Output("da-benchmark", "children"), Input("da-window", "value"))
+    def benchmark(_w):
+        k = db.row(Q + "benchmark_kpis.sql")
+        if db.has_error(k) or not k or k.get("WEIGHTED_RATE") is None:
+            return html.P("Benchmark not loaded: run reference/load_benchmarks.py", className="empty")
+        dist = db.rows(Q + "benchmark_dist.sql")
+        reasons = db.rows(Q + "benchmark_reasons.sql")
+        demo_rows = db.rows(Q + "demo_rates.sql", go_live=GO_LIVE)
+        if db.has_error(dist) or db.has_error(reasons):
+            return error_box((dist if db.has_error(dist) else reasons)[0]["_error"])
+        demo = {} if db.has_error(demo_rows) else {r["ERA"]: num(r["RATE"]) for r in demo_rows}
+        return _benchmark(k, dist, reasons, demo)
+
     has_error = db.has_error
 
     def q(path, **p):
@@ -218,7 +324,7 @@ def register(app, db):
             items.append({"label": cat, "pre": a, "post": b,
                           "hover": f"{', '.join(sorted(d['carcs']))} · {int(d['PRE'])} → {int(d['POST'])} "
                                    f"denials · {usd(d['amt']['PRE'])} → {usd(d['amt']['POST'])}"})
-        dumbbell = [_dumbbell(items, ("%{x:.1f} per 1,000", "%{x:.1f} per 1,000", ".0f")),
+        dumbbell = [_dumbbell(items, ("%{x:.1f} per 1,000", "%{x:.1f} per 1,000", ".0f"), min_height=410),
                     html.P("Normalised per 1,000 adjudicated claims so windows of different volume compare fairly.",
                            className="card-sub")]
 
@@ -271,7 +377,7 @@ def register(app, db):
                               "hover": f"{int(num(r['PRE_DENIED']))}/{int(num(r['PRE_CLAIMS']))} → "
                                        f"{int(num(r['POST_DENIED']))}/{int(num(r['POST_CLAIMS']))} claims denied · "
                                        f"{usd(r['POST_DENIED_AMT'])} denied after"})
-            return _dumbbell(items, ("%{x:.1%}", "%{x:.1%}", ".0%"))
+            return _dumbbell(items, ("%{x:.1%}", "%{x:.1%}", ".0%"), height_per=40, vfmt=lambda v: f"{v:.1%}")
         data = []
         for r in rows:
             a = num(r["PRE_DENIED"]) / num(r["PRE_CLAIMS"]) if num(r["PRE_CLAIMS"]) else None

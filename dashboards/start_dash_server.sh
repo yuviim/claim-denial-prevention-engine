@@ -48,6 +48,9 @@ export DASH_SERVER_EXASOL_ROW_LIMIT="50000"
 # Integration service: self-service data sources (runs as CLAIMS_SHIELD_INTEGRATOR, 127.0.0.1:4910)
 "$HERE/../federation/start_integration_service.sh" >/dev/null 2>&1 || echo "warning: integration service did not start" >&2
 
+# Import service: 837P / 835 / CSV file import (runs as CLAIMS_SHIELD_IMPORTER, 127.0.0.1:4911)
+"$HERE/../ingest/start_ingest_service.sh" >/dev/null 2>&1 || echo "warning: import service did not start" >&2
+
 # MLflow tracking server + registry (127.0.0.1:5001) for Model Health
 nohup "$HERE/../monitoring/start_mlflow.sh" > "$HERE/../monitoring/mlflow.log" 2>&1 &
 

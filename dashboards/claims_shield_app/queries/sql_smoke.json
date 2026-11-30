@@ -142,5 +142,8 @@
   "queries/rules/sim_buckets.sql": {
     "go_live": "2026-05-31",
     "payer": "UHC"
+  },
+  "queries/denial_analytics/demo_rates.sql": {
+    "go_live": "2026-05-31"
   }
 }

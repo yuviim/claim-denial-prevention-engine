@@ -22,6 +22,7 @@ plain-English questions about the revenue cycle.
 | **Ask FirstPass** | Natural-language questions → SQL through the Exasol MCP server, read-only, PHI tables out of reach. |
 | **Model health** | Live AUC / F1, calibration, feature drift (PSI) computed in-database; MLflow registry in sync with BucketFS. |
 | **Rules & alerts** | Payer × CPT routing thresholds with exact what-if and backtest, configurable guardrails, alert rules → Kafka / Slack, append-only audit. |
+| **Import data** | Upload **X12 837P** claims, **X12 835** remittances (ERA) or **CSV** extracts from a billing system or clearinghouse: parsed, validated (per-record errors), previewed, loaded in one transaction, re-scored. Patients matched by member ID, providers by NPI; names/DOB never stored; duplicate files blocked. |
 | **Integrations** | Self-service **Add data source** (live PostgreSQL federation; setup SQL for MySQL, SQL Server, Oracle, Snowflake, S3), EHR federation, **FHIR R4** connector (SMART Backend Services auth), **Kafka** real-time scoring. |
 | **Activity & logs** | Structured service logs in Exasol, human actions, AI cost tracking. |
 
@@ -47,6 +48,7 @@ The persona switch is a demo control, not authentication.
 | `dashboards/` | Dash Server app (`claims_shield_app/`), publish and start scripts |
 | `streaming/` | Kafka (KRaft) launcher, claim simulator, stream processor, alert dispatcher |
 | `federation/` | EHR PostgreSQL, generic federation UDFs, integration service (self-service sources) |
+| `ingest/` | X12 837P / 835 parsers, CSV mapping, import service, synthetic sample files (`ingest/samples/`), tests |
 | `fhir/` | FHIR R4 client (SMART Backend Services), sync job, local HAPI server, tests |
 | `monitoring/` | MLflow server and registry sync |
 | `scale/` | 10M-claim scale build and benchmark |
@@ -70,7 +72,7 @@ Then open `http://127.0.0.1:5100/apps/claims-shield`.
 Credentials are generated into `~/.exasol-starter-kit/credentials/` (mode 600) and never stored in the repository.
 
 Tests: `udfs/test_udfs.py`, `udfs/test_actions.py`, `udfs/test_appeals.py`, `udfs/test_rules.py`,
-`fhir/test_fhir_client.py`.
+`ingest/test_ingest.py`, `fhir/test_fhir_client.py`.
 
 ## Scale
 
