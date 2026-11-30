@@ -16,7 +16,7 @@ from dash import ALL, Input, Output, State, ctx, dcc, html, no_update
 import askshield
 import letters
 from ask_examples import EXAMPLES
-from ui import INK2, PERSONAS, SERIES_1, base_fig, error_box, num
+from ui import INK2, PERSONAS, SERIES_1, base_fig, error_box, num, LOADER
 
 MAX_HISTORY = 6
 
@@ -44,7 +44,7 @@ def layout(params=None):
                 html.Button("Run SQL", id="ask-run-sql", n_clicks=0, className="btn"),
             ], className="details"),
         ], className="card"),
-        dcc.Loading(html.Div(id="ask-result"), type="dot", color=SERIES_1),
+        dcc.Loading(html.Div(id="ask-result"), **LOADER),
         html.Div(id="ask-history-view"),
     ])
 

@@ -1,7 +1,7 @@
 """Screen 1 - Command Center: KPIs, denial trend, CARC reasons, payer comparison, fix-first list."""
 from dash import Input, Output, dcc, html
 
-from ui import (BAND, DE_EMPHASIS, GOOD_TEXT, CRITICAL, INK, INK2, MUTED, PERSONAS, SERIES_1, STATUS,
+from ui import (LOADER, BAND, DE_EMPHASIS, GOOD_TEXT, CRITICAL, INK, INK2, MUTED, PERSONAS, SERIES_1, STATUS,
                 SURFACE, base_fig, card, delta, error_box, error_fig, kpi, message_fig, num, pct, rate,
                 risk_badge, scope_coder, status_chip, usd)
 import plotly.graph_objects as go
@@ -29,26 +29,23 @@ def layout(params=None):
                                    clearable=True, className="dd")], className="filter filter-payer"),
             html.Button("↻ Refresh", id="cc-refresh", n_clicks=0, className="btn"),
         ], className="filters"),
-        dcc.Loading(html.Div(id="cc-kpis", className="kpi-row"), type="dot", color=SERIES_1),
+        dcc.Loading(html.Div(id="cc-kpis", className="kpi-row"), **LOADER),
         html.Div([
             card("Denial rate trend", "Monthly, by date of service · adjudicated claims",
-                  dcc.Loading(dcc.Graph(id="cc-trend", config={"displayModeBar": False}), type="dot",
-                              color=SERIES_1)),
+                  dcc.Loading(dcc.Graph(id="cc-trend", config={"displayModeBar": False}), **LOADER)),
         ], className="grid-1"),
         html.Div([
             card("Top denial reasons", "CARC codes in the selected period",
-                  dcc.Loading(dcc.Graph(id="cc-carc", config={"displayModeBar": False}), type="dot",
-                              color=SERIES_1),
+                  dcc.Loading(dcc.Graph(id="cc-carc", config={"displayModeBar": False}), **LOADER),
                   extra=dcc.RadioItems(id="cc-carc-metric", options=[{"label": "Count", "value": "count"},
                                                                      {"label": "Denied $", "value": "amount"}],
                                        value="count", inline=True, className="seg seg-sm")),
             card("Denial rate by payer", "Selected period · dashed line = 4% target",
-                  dcc.Loading(dcc.Graph(id="cc-payers", config={"displayModeBar": False}), type="dot",
-                              color=SERIES_1)),
+                  dcc.Loading(dcc.Graph(id="cc-payers", config={"displayModeBar": False}), **LOADER)),
         ], className="grid-2"),
         card("Pre-submit queue — fix first",
               "Scored inside Exasol by the PYSHIELD UDFs · ordered by risk × billed amount",
-              dcc.Loading(html.Div(id="cc-queue"), type="dot", color=SERIES_1)),
+              dcc.Loading(html.Div(id="cc-queue"), **LOADER)),
     ])
 
 

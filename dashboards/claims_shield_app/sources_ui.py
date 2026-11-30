@@ -13,7 +13,7 @@ from dash import ALL, Input, Output, State, callback_context, dcc, html, no_upda
 
 import integrations_client as svc
 from source_types import TYPES, missing, setup_sql
-from ui import card, error_box, num
+from ui import card, error_box, num, LOADER
 
 Q = "queries/integrations/"
 DEMO = {"name": "PAYER_PORTAL", "display": "Payer portal (835 remittances)", "host": "10.88.0.1", "port": 5432,
@@ -108,7 +108,7 @@ def layout():
                          html.Div(id="src-demo-note"),
                          html.Div([html.Button("Connect & discover tables", id="src-connect", n_clicks=0,
                                                className="btn btn-primary"),
-                                   dcc.Loading(html.Div(id="src-connect-msg"), type="dot", color="#0f766e")],
+                                   dcc.Loading(html.Div(id="src-connect-msg"), **LOADER)],
                                   id="src-live-actions", className="apply-row"),
                          html.Div([html.Div("Setup SQL for a full Exasol edition", className="step-h"),
                                    html.P("Generated from the fields above. Secrets are never included: replace the "
@@ -138,7 +138,7 @@ def layout():
                                                                           "headerCheckbox": True}}),
                              html.Div([html.Button("Expose selected tables", id="src-expose", n_clicks=0,
                                                    className="btn btn-primary"),
-                                       dcc.Loading(html.Div(id="src-expose-msg"), type="dot", color="#0f766e")],
+                                       dcc.Loading(html.Div(id="src-expose-msg"), **LOADER)],
                                       className="apply-row"),
                          ], id="src-step3", hidden=True),
                      ]), className="card add-panel")
@@ -151,7 +151,7 @@ def layout():
                  className="section-head"),
         html.Div(id="src-remove-confirm"),
         html.Div(add_panel, id="src-add-panel", hidden=True),
-        dcc.Loading(html.Div(id="src-catalog", className="source-grid"), type="dot", color="#0f766e"),
+        dcc.Loading(html.Div(id="src-catalog", className="source-grid"), **LOADER),
         card("Exposed tables", "Live views over user-added sources · query them like any Exasol table",
              html.Div(id="src-tables")),
     ])

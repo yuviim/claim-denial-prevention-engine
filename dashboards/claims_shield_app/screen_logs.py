@@ -7,7 +7,7 @@ import dash_ag_grid as dag
 import plotly.graph_objects as go
 from dash import Input, Output, dcc, html
 
-from ui import INK2, SERIES_1, base_fig, card, error_box, kpi, message_fig, num, usd
+from ui import INK2, base_fig, card, error_box, kpi, message_fig, num, usd, LOADER
 
 Q = "queries/logs/"
 WINDOWS = [(1, "1 hour"), (24, "24 hours"), (168, "7 days")]
@@ -37,7 +37,7 @@ def layout(params=None):
                                 className="input")], className="filter"),
             html.Button("↻ Refresh", id="lg-refresh", n_clicks=0, className="btn"),
         ], className="filters"),
-        dcc.Loading(html.Div(id="lg-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
+        dcc.Loading(html.Div(id="lg-kpis", className="kpi-row kpi-row-4"), **LOADER),
         card("Events over time", "By service · errors marked", dcc.Graph(id="lg-timeline",
                                                                               config={"displayModeBar": False})),
         card("Activity feed", "Service logs + human claim actions, newest first",

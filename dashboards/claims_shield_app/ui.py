@@ -165,3 +165,8 @@ def message_fig(message, height=300):
 
 def error_fig(rows, height=300):
     return message_fig("Query failed: " + str(rows[0].get("_error", ""))[:140], height)
+
+
+# one neutral loading indicator everywhere (no brand / series colour); hidden for fast (<250 ms) updates
+LOADER_COLOR = "#94a3b8"
+LOADER = {"type": "dot", "color": LOADER_COLOR, "delay_show": 250}

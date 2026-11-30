@@ -14,7 +14,7 @@ import re
 import dash_ag_grid as dag
 from dash import Input, Output, Patch, State, ctx, dcc, html, no_update
 
-from ui import (PERSONAS, STATUS, actor, error_box, num, risk_badge, scope_coder, status_chip, usd)
+from ui import (LOADER, PERSONAS, STATUS, actor, error_box, num, risk_badge, scope_coder, status_chip, usd)
 
 Q = "queries/queue/"
 ROUTES = [("ALL", "All"), ("BLOCK", "⛔ Block"), ("REVIEW", "⚠ Review"), ("AUTO_SUBMIT", "✓ Auto-submit")]
@@ -33,7 +33,7 @@ COLUMNS = [
      "headerTooltip": "Hard rule that overrides the model: CMS NCCI edit, coding edit or missing prior auth"},
     {"field": "RISK_SCORE", "headerName": "Risk", "width": 86, "type": "rightAligned", "sort": None,
      "valueFormatter": {"function": "params.value == null ? '' : d3.format('.0f')(params.value)"},
-     "cellStyle": {"function": "({background: 'linear-gradient(90deg, #cde2fb ' + params.value + '%, "
+     "cellStyle": {"function": "({background: 'linear-gradient(90deg, #cbd5e1 ' + params.value + '%, "
                                "transparent ' + params.value + '%)', fontWeight: 650})"}},
     {"field": "AMOUNT", "headerName": "Billed", "width": 104, "type": "rightAligned",
      "valueFormatter": {"function": "d3.format('$,.0f')(params.value)"}},
@@ -87,7 +87,7 @@ def layout(params=None):
             html.Button("Confirm submit", id="q-bulk-yes", n_clicks=0, className="btn btn-primary"),
             html.Button("Cancel", id="q-bulk-no", n_clicks=0, className="btn"),
         ], id="q-bulk-confirm", className="banner banner-confirm", style={"display": "none"}),
-        dcc.Loading(html.Div(id="q-msg", role="status", **{"aria-live": "polite"}), type="dot", color="#2a78d6"),
+        dcc.Loading(html.Div(id="q-msg", role="status", **{"aria-live": "polite"}), **LOADER),
         html.Div(id="q-summary", className="tiles tiles-5"),
         html.Div([
             html.Section([

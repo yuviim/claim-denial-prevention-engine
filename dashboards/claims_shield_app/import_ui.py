@@ -14,7 +14,7 @@ import dash_ag_grid as dag
 from dash import ALL, Input, Output, State, dcc, html, no_update
 
 import integrations_client as svc
-from ui import card, error_box, num
+from ui import card, error_box, num, LOADER
 
 Q = "queries/integrations/"
 TEMPLATES = {
@@ -62,9 +62,9 @@ def layout():
                          className="reqs-note reqs-setup"),
             ], className="reqs"),
         ], className="conn-layout"),
-        dcc.Loading(html.Div(id="imp-result"), type="dot", color="#0f766e"),
+        dcc.Loading(html.Div(id="imp-result"), **LOADER),
         card("Import history", "Every loaded file · no file content is kept",
-             dcc.Loading(html.Div(id="imp-history"), type="dot", color="#0f766e")),
+             dcc.Loading(html.Div(id="imp-history"), **LOADER)),
     ])
 
 

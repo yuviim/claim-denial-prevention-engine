@@ -17,7 +17,7 @@ after a routing change the pending queue is re-scored in-database.
 import dash_ag_grid as dag
 from dash import Input, Output, State, dcc, html, no_update
 
-from ui import CRITICAL, GOOD_TEXT, SERIES_1, card, error_box, kpi, num, usd
+from ui import CRITICAL, GOOD_TEXT, card, error_box, kpi, num, usd, LOADER
 
 Q = "queries/rules/"
 GO_LIVE = "2026-05-31"
@@ -149,10 +149,10 @@ def _thresholds_tab(params):
                      html.P("Changing ‘Requires PA’ changes a model input (missing-auth flag): its effect is "
                             "visible after Apply, when the queue is re-scored.", className="card-sub"),
                      _reason_row("rl", "Apply & re-score queue"),
-                     dcc.Loading(html.Div(id="rl-result"), type="dot", color=SERIES_1),
+                     dcc.Loading(html.Div(id="rl-result"), **LOADER),
                  ])),
             card("What-if impact", "Proposed vs current thresholds for this payer",
-                 dcc.Loading(html.Div(id="rl-impact"), type="dot", color=SERIES_1)),
+                 dcc.Loading(html.Div(id="rl-impact"), **LOADER)),
         ], className="grid-2 grid-rules"),
     ])
 
@@ -172,7 +172,7 @@ def _guardrails_tab():
                          dcc.RadioItems(id="gr-cf", options=[{"label": "On", "value": "ON"}, {"label": "Off", "value": "OFF"}],
                                         inline=True, className="seg seg-sm"),
                      ], className="field-row"),
-                     dcc.Loading(html.Div(id="gr-impact"), type="dot", color=SERIES_1),
+                     dcc.Loading(html.Div(id="gr-impact"), **LOADER),
                      _reason_row("gr", "Apply & re-score queue"),
                      html.Div(id="gr-result"),
                  ])),
@@ -192,7 +192,7 @@ def _guardrails_tab():
                                 dashGridOptions={"rowHeight": 34, "stopEditingWhenCellsLoseFocus": True}),
                      html.Div(id="fl-impact"),
                      _reason_row("fl", "Apply & re-score queue"),
-                     dcc.Loading(html.Div(id="fl-result"), type="dot", color=SERIES_1),
+                     dcc.Loading(html.Div(id="fl-result"), **LOADER),
                  ])),
         ], className="grid-2"),
     ])
@@ -200,7 +200,7 @@ def _guardrails_tab():
 
 def _alerts_tab():
     return html.Div([
-        dcc.Loading(html.Div(id="al-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
+        dcc.Loading(html.Div(id="al-kpis", className="kpi-row kpi-row-4"), **LOADER),
         card("Alert rules", "Evaluated in Exasol every 30 s by the alert dispatcher · deduplicated per claim / "
              "hour / payer-day · IN_APP is always on",
              html.Div([
@@ -232,7 +232,7 @@ def _alerts_tab():
                      html.Button("Save rules", id="al-apply", n_clicks=0, className="btn btn-primary", disabled=True),
                      html.Button("↻ Evaluate now", id="al-eval", n_clicks=0, className="btn"),
                  ], className="apply-row"),
-                 dcc.Loading(html.Div(id="al-result"), type="dot", color=SERIES_1),
+                 dcc.Loading(html.Div(id="al-result"), **LOADER),
              ])),
         card("Alert inbox", "Newest first · select alerts and acknowledge", html.Div([
             html.Div([

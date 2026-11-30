@@ -16,7 +16,7 @@ import dash_ag_grid as dag
 import plotly.graph_objects as go
 from dash import Input, Output, State, dcc, html
 
-from ui import GOOD_TEXT, CRITICAL, INK2, MUTED, SERIES_1, base_fig, card, error_box, kpi, message_fig, num
+from ui import GOOD_TEXT, CRITICAL, INK2, MUTED, SERIES_1, base_fig, card, error_box, kpi, message_fig, num, LOADER
 
 Q = "queries/model_health/"
 GO_LIVE = "2026-05-31"
@@ -43,26 +43,26 @@ def layout(params=None):
         dcc.Store(id="mh-drift-data"),
         html.Div([html.Button("↻ Refresh", id="mh-refresh", n_clicks=0, className="btn"),
                   html.Span(id="mh-asof", className="asof")], className="filters"),
-        dcc.Loading(html.Div(id="mh-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
+        dcc.Loading(html.Div(id="mh-kpis", className="kpi-row kpi-row-4"), **LOADER),
         html.Div(id="mh-recommendation"),
         html.Div([
             card("Live performance by month", "Denial-risk model on adjudicated claims, scored in Exasol",
-                 dcc.Loading(dcc.Graph(id="mh-perf", config={"displayModeBar": False}), type="dot", color=SERIES_1)),
+                 dcc.Loading(dcc.Graph(id="mh-perf", config={"displayModeBar": False}), **LOADER)),
             card("Calibration (last 120 days)", "Predicted vs observed denial rate by risk-score decile",
-                 dcc.Loading(dcc.Graph(id="mh-calib", config={"displayModeBar": False}), type="dot", color=SERIES_1)),
+                 dcc.Loading(dcc.Graph(id="mh-calib", config={"displayModeBar": False}), **LOADER)),
         ], className="grid-2"),
         html.Div([
             card("Feature & prediction drift (PSI)",
                  "Training window vs last 30 days + pending, computed in-database · click a feature",
-                 dcc.Loading(html.Div(id="mh-drift"), type="dot", color=SERIES_1)),
+                 dcc.Loading(html.Div(id="mh-drift"), **LOADER)),
             card("Distribution shift", "Share of claims per bin: training baseline vs current",
                  dcc.Graph(id="mh-drift-detail", config={"displayModeBar": False})),
         ], className="grid-2"),
         html.Div([
             card("Deployed in Exasol", "Read from BucketFS models/CURRENT inside the database",
-                 dcc.Loading(html.Div(id="mh-deployed"), type="dot", color=SERIES_1)),
+                 dcc.Loading(html.Div(id="mh-deployed"), **LOADER)),
             card("MLflow model registry", f"{MLFLOW} · 'champion' must match the BucketFS deployment",
-                 dcc.Loading(html.Div(id="mh-mlflow"), type="dot", color=SERIES_1)),
+                 dcc.Loading(html.Div(id="mh-mlflow"), **LOADER)),
         ], className="grid-2"),
     ])
 

@@ -12,7 +12,7 @@ import dash_ag_grid as dag
 from dash import Input, Output, State, ctx, dcc, html, no_update
 
 import letters
-from ui import SERIES_1, actor, error_box, kpi, num, pct, usd
+from ui import actor, error_box, kpi, num, pct, usd, LOADER
 
 Q = "queries/appeals/"
 STATUSES = [("NOT_STARTED", "To appeal"), ("IN_PROGRESS", "In progress"), ("ALL", "All open")]
@@ -58,7 +58,7 @@ def layout(params=None):
                      className="filter filter-payer"),
             html.Div(id="ap-llm-status", className="filter-actions llm-status"),
         ], className="filters"),
-        dcc.Loading(html.Div(id="ap-msg", role="status", **{"aria-live": "polite"}), type="dot", color=SERIES_1),
+        dcc.Loading(html.Div(id="ap-msg", role="status", **{"aria-live": "polite"}), **LOADER),
         html.Div(id="ap-kpis", className="kpi-row kpi-row-4"),
         html.Div([
             html.Section(dag.AgGrid(

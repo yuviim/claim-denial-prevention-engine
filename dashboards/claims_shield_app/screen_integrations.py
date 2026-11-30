@@ -12,7 +12,7 @@ from dash import Input, Output, dcc, html
 
 import import_ui
 import sources_ui
-from ui import INK2, SERIES_1, STATUS, base_fig, card, error_box, kpi, message_fig, num
+from ui import INK2, SERIES_1, STATUS, base_fig, card, error_box, kpi, message_fig, num, LOADER
 
 Q = "queries/integrations/"
 ROUTE_FMT = {"function": "({BLOCK: '⛔ Block', REVIEW: '⚠ Review', AUTO_SUBMIT: '✓ Auto-submit'})"
@@ -31,18 +31,18 @@ def layout(params=None):
             dcc.Tab(label="Import data", value="import", className="tab", selected_className="tab-on",
                     children=import_ui.layout()),
             dcc.Tab(label="EHR findings", value="ehr", className="tab", selected_className="tab-on", children=[
-                dcc.Loading(html.Div(id="in-fed-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
+                dcc.Loading(html.Div(id="in-fed-kpis", className="kpi-row kpi-row-4"), **LOADER),
                 card("Hospital EHR (PostgreSQL) \u00b7 federated live",
                      "Exasol claims joined at query time to EHR prior authorizations and verified coverage. "
                      "Data stays in PostgreSQL.",
-                     dcc.Loading(html.Div(id="in-fed-findings"), type="dot", color=SERIES_1)),
+                     dcc.Loading(html.Div(id="in-fed-findings"), **LOADER)),
             ]),
             dcc.Tab(label="FHIR R4", value="fhir", className="tab", selected_className="tab-on", children=[
-                dcc.Loading(html.Div(id="in-fhir-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
+                dcc.Loading(html.Div(id="in-fhir-kpis", className="kpi-row kpi-row-4"), **LOADER),
                 html.Div(id="in-fhir-note"),
             ]),
             dcc.Tab(label="Streaming", value="streaming", className="tab", selected_className="tab-on", children=[
-                dcc.Loading(html.Div(id="in-stream-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
+                dcc.Loading(html.Div(id="in-stream-kpis", className="kpi-row kpi-row-4"), **LOADER),
                 html.Div([
                     card("Streamed claims per minute", "Last 2 hours \u00b7 claims.submitted \u2192 scored in Exasol",
                          dcc.Graph(id="in-throughput", config={"displayModeBar": False})),

@@ -14,11 +14,11 @@ import math
 import plotly.graph_objects as go
 from dash import Input, Output, State, dcc, html, no_update
 
-from ui import (INK, INK2, MUTED, STATUS, base_fig, card, error_box, num, risk_badge,
+from ui import (LOADER, INK, INK2, MUTED, STATUS, base_fig, card, error_box, num, risk_badge,
                 scope_coder, status_chip, usd)
 
 Q = "queries/claim_detail/"
-RAISES, LOWERS, TOTAL = "#e34948", "#2a78d6", "#898781"     # diverging pair (red up / blue down) + neutral
+RAISES, LOWERS, TOTAL = "#e34948", "#94a3b8", "#334155"     # red raises risk; slate lowers it; dark slate = baseline/result
 SCENARIOS = {  # scenario -> (label, CARC it targets)
     "actual": ("Current claim", ""),
     "fix_pa": ("Attach prior auth", "CO-197"),
@@ -89,24 +89,24 @@ def layout(params=None):
             html.Div(id="cd-links", className="filter-actions"),
         ], className="filters"),
         html.Div(id="cd-gate"),
-        dcc.Loading(html.Div(id="cd-header"), type="dot", color=LOWERS),
+        dcc.Loading(html.Div(id="cd-header"), **LOADER),
         html.Div([
             card("Why this risk score", "Exact TreeSHAP path from a typical claim to this one, computed in Exasol",
-                 dcc.Loading(html.Div(id="cd-waterfall"), type="dot", color=LOWERS)),
+                 dcc.Loading(html.Div(id="cd-waterfall"), **LOADER)),
             card("What if we fix it?", "Live model re-run with only the fixed features changed",
-                 dcc.Loading(html.Div(id="cd-whatif"), type="dot", color=LOWERS)),
+                 dcc.Loading(html.Div(id="cd-whatif"), **LOADER)),
         ], className="grid-2"),
         html.Div([
             card("Remediation checklist", "Ordered by risk reduction · apply fixes in the Pre-Submit Queue",
-                 dcc.Loading(html.Div(id="cd-checklist"), type="dot", color=LOWERS)),
+                 dcc.Loading(html.Div(id="cd-checklist"), **LOADER)),
             card("How this payer treats this CPT", "Adjudicated history for the same payer × CPT",
-                 dcc.Loading(html.Div(id="cd-similar"), type="dot", color=LOWERS)),
+                 dcc.Loading(html.Div(id="cd-similar"), **LOADER)),
         ], className="grid-2"),
         html.Div([
             card("Model features that moved the score", "Largest individual contributions (log-odds)",
-                 dcc.Loading(html.Div(id="cd-features"), type="dot", color=LOWERS)),
+                 dcc.Loading(html.Div(id="cd-features"), **LOADER)),
             card("Claim facts", "837P fields, coverage and coder context",
-                 dcc.Loading(html.Div(id="cd-facts"), type="dot", color=LOWERS)),
+                 dcc.Loading(html.Div(id="cd-facts"), **LOADER)),
         ], className="grid-2"),
     ])
 
@@ -228,8 +228,8 @@ def _whatif(risks, f):
     routes = [_route(v, auto, block) for v in vals]
     fig = base_fig(70 + 44 * len(order))
     if auto is not None:
-        fig.add_vrect(x0=0, x1=auto, fillcolor="rgba(12,163,12,0.06)", line_width=0, layer="below")
-        fig.add_vline(x=auto, line=dict(color=STATUS["AUTO_SUBMIT"]["color"], width=1, dash="dot"))
+        fig.add_vrect(x0=0, x1=auto, fillcolor="rgba(100,116,139,0.06)", line_width=0, layer="below")
+        fig.add_vline(x=auto, line=dict(color="#64748b", width=1, dash="dot"))
         fig.add_annotation(x=auto, y=1, yref="paper", text=f"✓ auto-submit < {auto:.0f}", showarrow=False,
                            xanchor="right", yanchor="bottom", xshift=-4, font=dict(size=11, color=INK2))
     if block is not None:

@@ -9,7 +9,7 @@ import dash_ag_grid as dag
 import plotly.graph_objects as go
 from dash import Input, Output, dcc, html
 
-from ui import (GOOD_TEXT, CRITICAL, INK2, MUTED, SERIES_1, base_fig, card, error_box, kpi, message_fig, num,
+from ui import (LOADER, GOOD_TEXT, CRITICAL, INK2, MUTED, SERIES_1, base_fig, card, error_box, kpi, message_fig, num,
                 pct, usd)
 
 Q = "queries/denial_analytics/"
@@ -53,21 +53,20 @@ def layout(params=None):
                                               {"label": "Full history", "value": "full"}])], className="filter"),
         ], className="filters"),
         html.Div(id="da-window-note", className="asof note-line"),
-        dcc.Loading(html.Div(id="da-kpis", className="kpi-row kpi-row-4"), type="dot", color=SERIES_1),
+        dcc.Loading(html.Div(id="da-kpis", className="kpi-row kpi-row-4"), **LOADER),
         card("What changed", "Generated from the numbers below, every figure read from Exasol",
-             dcc.Loading(html.Div(id="da-insights"), type="dot", color=SERIES_1)),
+             dcc.Loading(html.Div(id="da-insights"), **LOADER)),
         card("Industry benchmark \u00b7 real CMS data",
              "How often US insurers deny claims: CMS Transparency in Coverage public use file "
              "(HealthCare.gov insurers, in-network claims). Context for the demo numbers, not a like-for-like "
              "comparison: insurer-side, all claim types.",
-             dcc.Loading(html.Div(id="da-benchmark"), type="dot", color=SERIES_1),
+             dcc.Loading(html.Div(id="da-benchmark"), **LOADER),
              extra=html.Span("REAL DATA", className="pill pill-live")),
         html.Div([
             card("Root causes before vs after", "Denials per 1,000 adjudicated claims, by CARC category",
-                 dcc.Loading(html.Div(id="da-dumbbell"), type="dot", color=SERIES_1)),
+                 dcc.Loading(html.Div(id="da-dumbbell"), **LOADER)),
             card("Root-cause map", "Category › CARC › payer · click to drill in",
-                 dcc.Loading(dcc.Graph(id="da-treemap", config={"displayModeBar": False}), type="dot",
-                             color=SERIES_1),
+                 dcc.Loading(dcc.Graph(id="da-treemap", config={"displayModeBar": False}), **LOADER),
                  extra=html.Div([
                      dcc.RadioItems(id="da-era", value="POST", inline=True, className="seg seg-sm",
                                     options=[{"label": "After", "value": "POST"}, {"label": "Before", "value": "PRE"}]),
@@ -77,7 +76,7 @@ def layout(params=None):
                  ], className="head-controls")),
         ], className="grid-2"),
         card("Breakdown", "Denial rate before vs after go-live",
-             dcc.Loading(html.Div(id="da-breakdown"), type="dot", color=SERIES_1),
+             dcc.Loading(html.Div(id="da-breakdown"), **LOADER),
              extra=dcc.RadioItems(id="da-dim", value="payer", inline=True, className="seg seg-sm",
                                   options=[{"label": "Payer", "value": "payer"},
                                            {"label": "Specialty", "value": "specialty"},
