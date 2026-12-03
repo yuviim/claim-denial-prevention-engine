@@ -420,7 +420,7 @@ def register(app, db):
                  "valueFormatter": pctf, "sort": "desc"},
                 {"field": "CHANGE_PP", "headerName": "Change (pp)", "width": 120, "type": "rightAligned",
                  "valueFormatter": {"function": "params.value == null ? '—' : d3.format('+.1f')(params.value)"},
-                 "cellClassRules": {"delta-good": "x < 0", "delta-bad": "x > 0"}},
+                 "cellClassRules": {"delta-good": "params.value < 0", "delta-bad": "params.value > 0"}},
                 {"field": "POST_CLAIMS", "headerName": "Claims after", "width": 120, "type": "rightAligned"},
                 {"field": "POST_DENIED_AMT", "headerName": "Denied $ after", "width": 130, "type": "rightAligned",
                  "valueFormatter": {"function": "d3.format('$,.0f')(params.value)"}},

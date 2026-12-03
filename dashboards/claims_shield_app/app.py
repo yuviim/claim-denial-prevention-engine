@@ -141,7 +141,7 @@ def create_dash_app(server, url_base_pathname, metadata):
         routes_pathname_prefix="/",
         requests_pathname_prefix=base,
         title=APP_NAME,
-        external_stylesheets=["https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"],
+        external_stylesheets=["https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"],
         # Dash Server loads app.py via importlib, so Dash can't infer the assets dir from __name__
         assets_folder=str(Path(__file__).resolve().with_name("assets")),
         suppress_callback_exceptions=True,  # screens are rendered by the router callback

@@ -49,6 +49,12 @@ def main():
         compression=True,
     )
     print("Creating schema objects")
+    # Re-runnable: later setup steps add tables (scores, actions, letters) with foreign keys to these core
+    # tables, and Exasol refuses CREATE OR REPLACE on a referenced table. Drop the core tables first,
+    # removing those (documentation-only, DISABLEd) foreign keys with them.
+    for t in ("denial_history", "claims", "cpt_icd_crosswalk", "code_reference", "eligibility", "patients",
+              "providers", "coders", "payer_rules", "payers"):
+        conn.execute(f"DROP TABLE IF EXISTS {args.schema}.{t} CASCADE CONSTRAINTS")
     run_sql_file(conn, ROOT / "sql/01_schema.sql")
     conn.open_schema(args.schema)
 

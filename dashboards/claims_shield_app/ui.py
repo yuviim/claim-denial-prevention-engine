@@ -43,16 +43,16 @@ def actor(persona, coder):
 # Visual tokens (validated reference palette; light mode)
 # ------------------------------------------------------------------------------------------
 INK, INK2, MUTED = "#0f172a", "#475569", "#64748b"          # slate text ramp (FirstPass clean-light theme)
-SURFACE, GRID, AXIS, BAND = "#ffffff", "#e2e8f0", "#cbd5e1", "#f1f5f9"
-SERIES_1, DE_EMPHASIS = "#4338ca", "#d9d8d2"
+SURFACE, GRID, AXIS, BAND = "#ffffff", "#efeeec", "#d6d3d1", "#f5f5f4"
+SERIES_1, DE_EMPHASIS = "#27272a", "#d9d8d2"
 GOOD_TEXT, CRITICAL = "#006300", "#d03b3b"
 STATUS = {  # reserved status colours - always paired with an icon and a label
-    "BLOCK": {"color": "#d03b3b", "icon": "⛔", "label": "Block", "hint": "Fix before submitting"},
+    "BLOCK": {"color": "#d03b3b", "icon": "⊘", "label": "Block", "hint": "Fix before submitting"},
     "REVIEW": {"color": "#fab219", "icon": "⚠", "label": "Review", "hint": "Coder / biller review"},
     "AUTO_SUBMIT": {"color": "#0ca30c", "icon": "✓", "label": "Auto-submit", "hint": "Clean - send to payer"},
     "UNSCORED": {"color": "#898781", "icon": "•", "label": "Unscored", "hint": "Run shield_score_claims"},
 }
-FONT = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif'
+FONT = '"Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif'
 
 
 # ------------------------------------------------------------------------------------------

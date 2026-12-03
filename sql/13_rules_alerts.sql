@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS rule_changes (
     changed_at   TIMESTAMP     DEFAULT CURRENT_TIMESTAMP NOT NULL,
     actor        VARCHAR(60)   NOT NULL,
     object_type  VARCHAR(20)   NOT NULL,     -- PAYER_RULE | FILING_LIMIT | SETTING | ALERT_RULE
-    object_key   VARCHAR(60)   NOT NULL,     -- e.g. UHC/27447, AETNA, pa_guardrail_prob, high_dollar_block
+    object_key   VARCHAR(60)   NOT NULL,     -- e.g. SUMMIT/27447, NORTHBRIDGE, pa_guardrail_prob, high_dollar_block
     field_name   VARCHAR(40)   NOT NULL,
     old_value    VARCHAR(200),
     new_value    VARCHAR(200),

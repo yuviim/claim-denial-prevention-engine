@@ -9,10 +9,10 @@
     "claim_id": "CLM00032454"
   },
   "queries/appeals/summary.sql": {
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/appeals/worklist.sql": {
-    "payer": "UHC",
+    "payer": "SUMMIT",
     "status": "NOT_STARTED"
   },
   "queries/claim_detail/explain.sql": {
@@ -36,18 +36,18 @@
   "queries/command_center/carc.sql": {
     "coder": "CDR031",
     "days": 90,
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/command_center/kpis.sql": {
     "coder": "CDR031",
     "days": 90,
     "go_live": "2026-05-31",
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/command_center/ops_kpis.sql": {
     "coder": "CDR031",
     "days": 90,
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/command_center/payers.sql": {
     "coder": "CDR031",
@@ -55,36 +55,36 @@
   },
   "queries/command_center/queue_mix.sql": {
     "coder": "CDR031",
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/command_center/queue_top.sql": {
     "coder": "CDR031",
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/command_center/trend.sql": {
     "coder": "CDR031",
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/denial_analytics/breakdown.sql": {
     "dim": "payer",
     "go_live": "2026-05-31",
-    "payer": "UHC",
+    "payer": "SUMMIT",
     "window": "matched"
   },
   "queries/denial_analytics/by_category.sql": {
     "go_live": "2026-05-31",
-    "payer": "UHC",
+    "payer": "SUMMIT",
     "window": "matched"
   },
   "queries/denial_analytics/kpis.sql": {
     "go_live": "2026-05-31",
-    "payer": "UHC",
+    "payer": "SUMMIT",
     "window": "matched"
   },
   "queries/denial_analytics/treemap.sql": {
     "era": "POST",
     "go_live": "2026-05-31",
-    "payer": "UHC",
+    "payer": "SUMMIT",
     "window": "matched"
   },
   "queries/logs/feed.sql": {
@@ -119,12 +119,12 @@
   },
   "queries/queue/rows.sql": {
     "coder": "CDR031",
-    "payer": "UHC",
+    "payer": "SUMMIT",
     "route": "BLOCK"
   },
   "queries/queue/summary.sql": {
     "coder": "CDR031",
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/rules/alert_events.sql": {
     "alert_status": "OPEN"
@@ -134,14 +134,14 @@
     "pa_thr": 0.5
   },
   "queries/rules/payer_rules.sql": {
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/rules/queue_routes.sql": {
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/rules/sim_buckets.sql": {
     "go_live": "2026-05-31",
-    "payer": "UHC"
+    "payer": "SUMMIT"
   },
   "queries/denial_analytics/demo_rates.sql": {
     "go_live": "2026-05-31"

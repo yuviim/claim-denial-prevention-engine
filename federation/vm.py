@@ -1,6 +1,6 @@
 """Helpers for reaching services inside the Exasol Personal VM from the Mac.
 
-The VM's address (192.168.64.x) can change on every VM restart, so it is looked up over SSH each time.
+The VM's address (192.168.64.x) can change on every VM restart, so it is looked up through the launcher each time.
 Inside the VM, Exasol always reaches the EHR Postgres at the podman gateway 10.88.0.1 (stable).
 """
 from __future__ import annotations
@@ -11,16 +11,14 @@ import re
 import subprocess
 from pathlib import Path
 
-DEPLOY_DIR = Path(os.getenv("EXASOL_DEPLOYMENT_DIR", Path.home() / ".exasol/personal/deployments/default"))
+DEPLOYMENT = os.getenv("EXASOL_DEPLOYMENT", "starter-kit-local")
 CRED = Path.home() / ".exasol-starter-kit/credentials"
 
 
 def ssh(cmd: str) -> str:
-    port = json.loads((DEPLOY_DIR / "deployment.json").read_text())["connection"]["sshPort"]
-    return subprocess.run(
-        ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR",
-         "-i", str(DEPLOY_DIR / "local/node_access.pem"), "-p", str(port), "root@127.0.0.1", cmd],
-        check=True, capture_output=True, text=True, timeout=60).stdout
+    """Run a command on the Exasol VM host. Exasol Personal 2.5 has no SSH key any more: go through the launcher."""
+    return subprocess.run(["exakit", "exasol", "shell", "host", "-d", DEPLOYMENT, "--", "sh", "-c", cmd],
+                          check=True, capture_output=True, text=True, timeout=120).stdout
 
 
 def vm_ip() -> str:

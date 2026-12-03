@@ -94,11 +94,11 @@ def main():
     # ---- bulk ----
     print("Bulk submit")
     expected = c.execute("""SELECT COUNT(*) FROM STARTER_KIT.claims c JOIN STARTER_KIT.claim_scores s ON s.claim_id = c.claim_id
-                            WHERE c.status='PENDING' AND s.recommended_action='AUTO_SUBMIT' AND c.payer_id='AETNA'""").fetchval()
-    n, amt = c.execute("EXECUTE SCRIPT STARTER_KIT.shield_bulk_submit('test:billing_manager', 'AETNA', NULL)").fetchone()
+                            WHERE c.status='PENDING' AND s.recommended_action='AUTO_SUBMIT' AND c.payer_id='NORTHBRIDGE'""").fetchval()
+    n, amt = c.execute("EXECUTE SCRIPT STARTER_KIT.shield_bulk_submit('test:billing_manager', 'NORTHBRIDGE', NULL)").fetchone()
     left = c.execute("""SELECT COUNT(*) FROM STARTER_KIT.claims c JOIN STARTER_KIT.claim_scores s ON s.claim_id = c.claim_id
-                        WHERE c.status='PENDING' AND s.recommended_action='AUTO_SUBMIT' AND c.payer_id='AETNA'""").fetchval()
-    check("bulk submit (Aetna clean claims)", int(n) == expected and left == 0, f"{int(n)} claims, ${amt:,.0f}")
+                        WHERE c.status='PENDING' AND s.recommended_action='AUTO_SUBMIT' AND c.payer_id='NORTHBRIDGE'""").fetchval()
+    check("bulk submit (Northbridge Health clean claims)", int(n) == expected and left == 0, f"{int(n)} claims, ${amt:,.0f}")
 
     # ---- least privilege ----
     print("Least-privilege boundary (app user)")

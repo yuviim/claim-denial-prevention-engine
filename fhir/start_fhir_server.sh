@@ -7,10 +7,8 @@
 # * hard memory cap (heap 448 MB + bounded metaspace/code cache, container 900 MB) so it can never squeeze the Exasol database in the same VM
 # * open (no auth): local demo. The connector's SMART Backend Services auth is what you use against Epic.
 set -euo pipefail
-DEPLOY_DIR="${EXASOL_DEPLOYMENT_DIR:-$HOME/.exasol/personal/deployments/default}"
-SSH_PORT="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['connection']['sshPort'])" "$DEPLOY_DIR/deployment.json")"
-SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i "$DEPLOY_DIR/local/node_access.pem")
-vm() { ssh "${SSH_OPTS[@]}" -p "$SSH_PORT" root@127.0.0.1 "$@"; }
+DEPLOYMENT="${EXASOL_DEPLOYMENT:-starter-kit-local}"
+vm() { exakit exasol shell host -d "$DEPLOYMENT" -- sh -c "$*" 2> >(grep -v '^Using named' >&2); }
 IMAGE="docker.io/hapiproject/hapi:v7.6.0"
 
 if ! vm "podman container exists shield-fhir"; then

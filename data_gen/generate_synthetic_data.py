@@ -14,7 +14,7 @@ risk factors (missing prior auth, ICD-CPT mismatch, truncated/deleted ICD-10
 code, missing/wrong laterality modifier, late filing, eligibility gap, low-value
 procedure, weak coder). Denial probability is a logistic function of those
 factors plus a payer-specific intercept that is calibrated by bisection so each
-payer lands on its target denial rate (UHC ~12% ... Kaiser ~4%). That gives the
+payer lands on its target denial rate (SUMMIT ~12% ... Pacifica ~4%). That gives the
 XGBoost / LightGBM / scikit-learn models in Brick 4 real signal to learn, and
 the CARC/RARC codes on each denial are consistent with the factor that caused it.
 
@@ -43,16 +43,16 @@ import pandas as pd
 # payer_id, name, payer_type, filing_limit_days, appeal_window_days,
 #   target_denial_rate (pre go-live), allowed_ratio (allowed $ / billed $), volume share, plan types
 PAYERS = [
-    ("UHC",      "UnitedHealthcare",          "COMMERCIAL",   90, 180, 0.120, 0.46, 0.18, ["PPO", "HMO", "EPO", "HDHP"]),
-    ("AETNA",    "Aetna",                     "COMMERCIAL",  120, 180, 0.090, 0.50, 0.12, ["PPO", "HMO", "HDHP"]),
-    ("CIGNA",    "Cigna",                     "COMMERCIAL",   90, 180, 0.085, 0.49, 0.09, ["PPO", "EPO", "HDHP"]),
-    ("BCBS",     "Blue Cross Blue Shield",    "COMMERCIAL",  180, 180, 0.075, 0.52, 0.14, ["PPO", "HMO", "POS", "HDHP"]),
-    ("HUMANA",   "Humana",                    "MEDICARE_ADVANTAGE", 180, 60, 0.095, 0.40, 0.08, ["MEDICARE_ADVANTAGE_HMO", "MEDICARE_ADVANTAGE_PPO"]),
-    ("KAISER",   "Kaiser Permanente",         "INTEGRATED",   90, 180, 0.040, 0.55, 0.07, ["HMO"]),
-    ("ANTHEM",   "Anthem",                    "COMMERCIAL",   90, 180, 0.085, 0.50, 0.09, ["PPO", "HMO", "HDHP"]),
-    ("MOLINA",   "Molina Healthcare",         "MEDICAID_MCO", 120,  90, 0.105, 0.32, 0.06, ["MEDICAID_MCO", "MARKETPLACE"]),
-    ("CENTENE",  "Centene (Ambetter)",        "MEDICAID_MCO",  90,  90, 0.100, 0.33, 0.06, ["MEDICAID_MCO", "MARKETPLACE"]),
-    ("MEDICARE", "Medicare Part B (CMS FFS)", "MEDICARE_FFS", 365, 120, 0.070, 0.38, 0.11, ["MEDICARE_PART_B"]),
+    ("SUMMIT",      "Summit Health Plan",          "COMMERCIAL",   90, 180, 0.120, 0.46, 0.18, ["PPO", "HMO", "EPO", "HDHP"]),
+    ("NORTHBRIDGE",    "Northbridge Health",                     "COMMERCIAL",  120, 180, 0.090, 0.50, 0.12, ["PPO", "HMO", "HDHP"]),
+    ("KEYSTONE",    "Keystone Care",                     "COMMERCIAL",   90, 180, 0.085, 0.49, 0.09, ["PPO", "EPO", "HDHP"]),
+    ("BLUERIVER",     "BlueRiver Health Plan",    "COMMERCIAL",  180, 180, 0.075, 0.52, 0.14, ["PPO", "HMO", "POS", "HDHP"]),
+    ("HARBORVIEW",   "Harborview Health",                    "MEDICARE_ADVANTAGE", 180, 60, 0.095, 0.40, 0.08, ["MEDICARE_ADVANTAGE_HMO", "MEDICARE_ADVANTAGE_PPO"]),
+    ("PACIFICA",   "Pacifica Health",         "INTEGRATED",   90, 180, 0.040, 0.55, 0.07, ["HMO"]),
+    ("CRESTLINE",   "Crestline Health",                    "COMMERCIAL",   90, 180, 0.085, 0.50, 0.09, ["PPO", "HMO", "HDHP"]),
+    ("MERIDIAN",   "Meridian Community Health",         "MEDICAID_MCO", 120,  90, 0.105, 0.32, 0.06, ["MEDICAID_MCO", "MARKETPLACE"]),
+    ("LAKESHORE",  "Lakeshore Health",        "MEDICAID_MCO",  90,  90, 0.100, 0.33, 0.06, ["MEDICAID_MCO", "MARKETPLACE"]),
+    ("MEDICARE", "Medicare Part B (FFS, demo)", "MEDICARE_FFS", 365, 120, 0.070, 0.38, 0.11, ["MEDICARE_PART_B"]),
 ]
 PAYER_IDS = [p[0] for p in PAYERS]
 PAYER = {p[0]: dict(zip(
@@ -258,7 +258,7 @@ def gen_patients_and_eligibility(rng, n_patients, as_of: date, history_days: int
     for i in range(n_patients):
         pt_id = f"PT{i + 1:06d}"
         payer = rng.choice(PAYER_IDS, p=shares)
-        medicare_like = payer in ("MEDICARE", "HUMANA")
+        medicare_like = payer in ("MEDICARE", "HARBORVIEW")
         age = int(rng.integers(65, 92) if medicare_like else rng.integers(18, 65))
         dob = as_of - timedelta(days=age * 365 + int(rng.integers(0, 365)))
         patients.append({
@@ -291,7 +291,7 @@ def gen_patients_and_eligibility(rng, n_patients, as_of: date, history_days: int
         eff = window_start - timedelta(days=int(rng.integers(30, 2500)))
         if rng.random() < 0.09:  # payer switch mid-window -> eligibility-gap opportunities
             t = window_start + timedelta(days=int(rng.integers(60, history_days - 30)))
-            new_payer = rng.choice([p for p in PAYER_IDS if p != payer and (p in ("MEDICARE", "HUMANA")) == medicare_like]
+            new_payer = rng.choice([p for p in PAYER_IDS if p != payer and (p in ("MEDICARE", "HARBORVIEW")) == medicare_like]
                                    or [p for p in PAYER_IDS if p != payer])
             elig.append(coverage(payer, eff, t))
             elig.append(coverage(new_payer, t + timedelta(days=1), None))
@@ -304,14 +304,14 @@ def gen_payer_rules(rng):
     rows = []
     surgical_mri = {"73721", "27447", "29881"}
     for p in PAYER_IDS:
-        strict = {"UHC": 1.0, "MOLINA": .8, "CENTENE": .8, "HUMANA": .7, "AETNA": .5, "CIGNA": .5,
-                  "ANTHEM": .5, "BCBS": .4, "KAISER": .3, "MEDICARE": .2}[p]
+        strict = {"SUMMIT": 1.0, "MERIDIAN": .8, "LAKESHORE": .8, "HARBORVIEW": .7, "NORTHBRIDGE": .5, "KEYSTONE": .5,
+                  "CRESTLINE": .5, "BLUERIVER": .4, "PACIFICA": .3, "MEDICARE": .2}[p]
         for cpt in CPT:
             if p == "MEDICARE":
                 req = False  # traditional Medicare: no PA for these services
             elif cpt in surgical_mri:
                 req = True
-            elif cpt == "99215" and p in ("MOLINA", "CENTENE"):
+            elif cpt == "99215" and p in ("MERIDIAN", "LAKESHORE"):
                 req = False
             else:
                 req = False
@@ -407,7 +407,7 @@ def gen_claims(rng, n_claims, as_of, history_days, go_live, patients, elig, prov
         # --- prior auth
         requires_pa = pa_req[(payer, cpt)]
         pa_missing = False
-        p_miss = (0.26 if payer == "UHC" else 0.18) * mult
+        p_miss = (0.26 if payer == "SUMMIT" else 0.18) * mult
         if requires_pa and rng.random() < p_miss:
             pa_missing = True
             pa_number = None

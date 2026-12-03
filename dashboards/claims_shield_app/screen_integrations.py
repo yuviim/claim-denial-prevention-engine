@@ -15,9 +15,9 @@ import sources_ui
 from ui import INK2, SERIES_1, STATUS, base_fig, card, error_box, kpi, message_fig, num, LOADER
 
 Q = "queries/integrations/"
-ROUTE_FMT = {"function": "({BLOCK: '⛔ Block', REVIEW: '⚠ Review', AUTO_SUBMIT: '✓ Auto-submit'})"
+ROUTE_FMT = {"function": "({BLOCK: '⊘ Block', REVIEW: '⚠ Review', AUTO_SUBMIT: '✓ Auto-submit'})"
                          "[params.value] || params.value"}
-ROUTE_CLASS = {"route-block": "x == 'BLOCK'", "route-review": "x == 'REVIEW'", "route-auto": "x == 'AUTO_SUBMIT'"}
+ROUTE_CLASS = {"route-block": "params.value == 'BLOCK'", "route-review": "params.value == 'REVIEW'", "route-auto": "params.value == 'AUTO_SUBMIT'"}
 
 
 def layout(params=None):

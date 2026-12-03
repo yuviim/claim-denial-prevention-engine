@@ -33,7 +33,7 @@ COLUMNS = [
      "valueFormatter": {"function": "d3.format('$,.0f')(params.value)"}, "cellClass": "strong"},
     {"field": "DAYS_LEFT", "headerName": "Days to deadline", "width": 132, "type": "rightAligned",
      "valueFormatter": {"function": "params.value < 0 ? Math.abs(params.value) + ' overdue' : params.value"},
-     "cellClassRules": {"late": "x <= 14"}},
+     "cellClassRules": {"late": "params.value <= 14"}},
     {"field": "APPEAL_STATUS", "headerName": "Status", "width": 120,
      "valueFormatter": {"function": "({NOT_STARTED: 'To appeal', IN_PROGRESS: 'In progress'})[params.value] || "
                                     "params.value"}},

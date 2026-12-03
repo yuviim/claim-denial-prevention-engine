@@ -142,13 +142,15 @@ def _queue_section(mix, top, claim_level, base=""):
     for action in ("BLOCK", "REVIEW", "AUTO_SUBMIT"):
         r, s = by.get(action, {}), STATUS[action]
         n = int(num(r.get("CLAIMS")))
-        tiles.append(html.Div([
+        tiles.append(dcc.Link([
             html.Div([html.Span(s["icon"], className="tile-icon", style={"color": s["color"]},
                                 **{"aria-hidden": "true"}), html.Span(s["label"], className="tile-label")]),
             html.Div(f"{n:,}", className="tile-value"),
             html.Div(f"{n / total:.0%} of queue · {usd(r.get('BILLED_AMT'))} billed", className="tile-detail"),
             html.Div(s["hint"], className="tile-hint"),
-        ], className="tile", style={"borderTopColor": s["color"]}))
+            html.Div("Open in queue", className="tile-cta"),
+        ], href=f"{base}queue?route={action}", className="tile tile-click",
+           title=f"Open the Pre-Submit Queue filtered to {s['label']}"))
     children = [html.Div(tiles, className="tiles")]
     if not claim_level:
         children.append(html.P("Claim-level worklist hidden in the CFO view (aggregate data only).",

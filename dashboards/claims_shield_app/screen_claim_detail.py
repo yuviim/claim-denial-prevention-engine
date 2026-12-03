@@ -235,7 +235,7 @@ def _whatif(risks, f):
     if block is not None:
         fig.add_vrect(x0=block, x1=100, fillcolor="rgba(208,59,59,0.06)", line_width=0, layer="below")
         fig.add_vline(x=block, line=dict(color=STATUS["BLOCK"]["color"], width=1, dash="dot"))
-        fig.add_annotation(x=block, y=1, yref="paper", text=f"⛔ block ≥ {block:.0f}", showarrow=False,
+        fig.add_annotation(x=block, y=1, yref="paper", text=f"⊘ block ≥ {block:.0f}", showarrow=False,
                            xanchor="left", yanchor="bottom", xshift=4, font=dict(size=11, color=INK2))
     fig.add_trace(go.Bar(
         x=vals, y=labels, orientation="h", cliponaxis=False,

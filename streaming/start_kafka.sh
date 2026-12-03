@@ -7,10 +7,8 @@
 # * topics: claims.submitted (in), claims.scored (decisions), claims.alerts (BLOCK), claims.dlq (rejects)
 # * PLAINTEXT, no auth: local single-user demo only. Use SASL/SSL before exposing it on a network.
 set -euo pipefail
-DEPLOY_DIR="${EXASOL_DEPLOYMENT_DIR:-$HOME/.exasol/personal/deployments/default}"
-SSH_PORT="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['connection']['sshPort'])" "$DEPLOY_DIR/deployment.json")"
-SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i "$DEPLOY_DIR/local/node_access.pem")
-vm() { ssh "${SSH_OPTS[@]}" -p "$SSH_PORT" root@127.0.0.1 "$@"; }
+DEPLOYMENT="${EXASOL_DEPLOYMENT:-starter-kit-local}"
+vm() { exakit exasol shell host -d "$DEPLOYMENT" -- sh -c "$*" 2> >(grep -v '^Using named' >&2); }
 
 IP="$(vm "ip -4 addr show eth0" | sed -n 's/.*inet \([0-9.]*\)\/.*/\1/p' | head -1)"
 [ -n "$IP" ] || { echo "could not determine VM IP" >&2; exit 1; }

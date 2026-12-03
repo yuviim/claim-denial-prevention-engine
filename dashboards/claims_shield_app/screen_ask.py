@@ -7,6 +7,7 @@ Answers show the result, chart and summary; the SQL is not shown on screen but i
 All SQL runs as CLAIMS_SHIELD_ASK:
 read-only and without PHI tables, enforced by Exasol + the MCP server.
 """
+import re
 import time
 
 import dash_ag_grid as dag
@@ -50,6 +51,47 @@ def _match(cols, name):
     return next((c for c in cols if c.upper() == name), None)
 
 
+NUMBER = re.compile(r"^-?\d+(\.\d+)?$")   # "2024-11" is a month, not a number
+MONEY_HINTS = ("DOLLAR", "AMOUNT", "AMT", "BILLED", "CHARGE", "PAID", "RECOVER", "DENIED_USD", "COST", "_USD")
+PCT_HINTS = ("PCT", "PERCENT", "RATE")
+
+
+def _is_money(col):
+    c = col.upper()
+    return any(h in c for h in MONEY_HINTS) and not any(h in c for h in PCT_HINTS) and "CLAIMS" != c
+
+
+def _is_pct(col):
+    return any(h in col.upper() for h in PCT_HINTS)
+
+
+def _fmt_value(col, v):
+    if v is None:
+        return ""
+    if _is_money(col):
+        return f"${v:,.0f}"
+    if _is_pct(col):
+        return f"{v:,.1f}%"
+    return f"{v:,.2f}".rstrip("0").rstrip(".")
+
+
+def _col_def(col, rows, i):
+    """Numbers right-aligned with thousands separators; money as $, rates as %."""
+    d = {"field": col, "headerName": col.lower().replace("_", " ")}
+    vals = [r[i] for r in rows if r[i] is not None][:50]
+    if vals and all((isinstance(v, (int, float)) and not isinstance(v, bool)) or (isinstance(v, str) and NUMBER.match(v))
+                    for v in vals):
+        d["type"] = "rightAligned"
+        d["cellClass"] = "num ag-right-aligned-cell"
+        if _is_money(col):
+            d["valueFormatter"] = {"function": "params.value == null ? '' : d3.format('$,.0f')(Number(params.value))"}
+        elif _is_pct(col):
+            d["valueFormatter"] = {"function": "params.value == null ? '' : d3.format(',.1f')(Number(params.value)) + '%'"}
+        else:
+            d["valueFormatter"] = {"function": "params.value == null ? '' : d3.format(',')(Number(params.value))"}
+    return d
+
+
 def _chart(cols, rows, kind, x, y):
     x, y = _match(cols, x), _match(cols, y)
     if kind not in ("bar", "line") or not x or not y or not rows:
@@ -69,14 +111,15 @@ def _chart(cols, rows, kind, x, y):
     else:
         n = min(len(xs), 30)
         xs, ys = xs[:n], ys[:n]
-        fig = base_fig(max(220, 30 * n + 60))
+        fig = base_fig(max(200, 28 * n + 40))
         fig.add_trace(go.Bar(x=ys, y=xs, orientation="h", marker=dict(color=SERIES_1, cornerradius=4),
-                             text=[f"{v:,.2f}".rstrip("0").rstrip(".") if v is not None else "" for v in ys],
+                             text=[_fmt_value(y, v) for v in ys],
                              textposition="outside", cliponaxis=False, textfont=dict(color=INK2),
                              hovertemplate="%{y}<br><b>%{x:,}</b> " + y.lower() + "<extra></extra>"))
-        fig.update_yaxes(autorange="reversed", showgrid=False, tickfont=dict(color=INK2), type="category")
-        fig.update_xaxes(visible=False, range=[0, max(v or 0 for v in ys) * 1.2 or 1])
-        fig.update_layout(bargap=0.35)
+        fig.update_yaxes(autorange="reversed", showgrid=False, tickfont=dict(color=INK2, size=12.5), type="category",
+                         ticks="outside", ticklen=10, tickcolor="rgba(0,0,0,0)", automargin=True)
+        fig.update_xaxes(visible=False, range=[0, max(v or 0 for v in ys) * 1.15 or 1])
+        fig.update_layout(bargap=0.5, margin=dict(l=8, r=40, t=8, b=8))
     return dcc.Graph(figure=fig, config={"displayModeBar": False})
 
 
@@ -88,7 +131,7 @@ def _result(title, summary, cols, rows, chart, persona, meta=None):
     else:
         grid = dag.AgGrid(
             rowData=[dict(zip(cols, r)) for r in rows],
-            columnDefs=[{"field": c, "headerName": c.lower().replace("_", " ")} for c in cols],
+            columnDefs=[_col_def(c, rows, i) for i, c in enumerate(cols)],
             defaultColDef={"sortable": True, "resizable": True, "filter": True, "flex": 1, "minWidth": 110},
             style={"height": f"{min(420, 48 + 38 * max(len(rows), 1))}px", "width": "100%"},
             dashGridOptions={"rowHeight": 36, "headerHeight": 36})

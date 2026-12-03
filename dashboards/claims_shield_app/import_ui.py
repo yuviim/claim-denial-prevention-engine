@@ -21,7 +21,7 @@ TEMPLATES = {
     "claims": ("firstpass_claims_template.csv",
                "Claim Number,Line,Member ID,Payer ID,Rendering NPI,CPT,Modifier,Diagnosis,Units,POS,Charge,"
                "Date of Service,Auth Number\n"
-               "PCN0001,1,UHC702692814,UHC,1576117190,99213,,E11.9,1,11,140.82,11/10/2026,\n"),
+               "PCN0001,1,UHC702692814,SUMMIT,1576117190,99213,,E11.9,1,11,140.82,11/10/2026,\n"),
     "remits": ("firstpass_remittances_template.csv",
                "Claim Number,Line,Paid,Paid Date,Group Code,Reason Code,Remark Code,Charge\n"
                "PCN0001,1,0.00,11/29/2026,CO,197,N54,140.82\n"),

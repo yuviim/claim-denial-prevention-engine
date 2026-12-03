@@ -12,50 +12,64 @@ import json
 import re
 
 import dash_ag_grid as dag
-from dash import Input, Output, Patch, State, ctx, dcc, html, no_update
+from dash import ALL, Input, Output, Patch, State, ctx, dcc, html, no_update
 
 from ui import (LOADER, PERSONAS, STATUS, actor, error_box, num, risk_badge, scope_coder, status_chip, usd)
 
 Q = "queries/queue/"
-ROUTES = [("ALL", "All"), ("BLOCK", "⛔ Block"), ("REVIEW", "⚠ Review"), ("AUTO_SUBMIT", "✓ Auto-submit")]
+ROUTES = [("ALL", "All"), ("BLOCK", "⊘ Block"), ("REVIEW", "⚠ Review"), ("AUTO_SUBMIT", "✓ Auto-submit")]
 LEGACY_ICD_HINT = re.compile(r"^[A-Z]\d{2}\.\d$")  # e.g. M54.5 / K21.0 -> look for a billable child code
 
 COLUMNS = [
-    {"field": "CLAIM_ID", "headerName": "Claim", "pinned": "left", "width": 132, "cellClass": "mono"},
-    {"field": "SOURCE_REF", "headerName": "Source claim #", "width": 150, "cellClass": "mono",
-     "headerTooltip": "Claim number from the imported 837P / CSV file (blank for demo claims)"},
-    {"field": "REC_ACTION", "headerName": "Route", "width": 128,
-     "valueFormatter": {"function": "({BLOCK: '⛔ Block', REVIEW: '⚠ Review', "
+    # Claim: imported claims get a small "file" tag; the original claim number is in the tooltip and searchable
+    {"field": "CLAIM_ID", "headerName": "Claim", "pinned": "left", "width": 150, "cellClass": "mono",
+     "cellClassRules": {"imported": "params.data.SOURCE_REF"},
+     "tooltipValueGetter": {"function": "params.data.SOURCE_REF ? 'Imported · source claim # ' + "
+                                        "params.data.SOURCE_REF : null"}},
+    {"field": "REC_ACTION", "headerName": "Route", "width": 124,
+     "valueFormatter": {"function": "({BLOCK: '⊘ Block', REVIEW: '⚠ Review', "
                                     "AUTO_SUBMIT: '✓ Auto-submit'})[params.value] || params.value"},
-     "cellClassRules": {"route-block": "x == 'BLOCK'", "route-review": "x == 'REVIEW'",
-                        "route-auto": "x == 'AUTO_SUBMIT'"}},
-    {"field": "GUARDRAIL", "headerName": "Guardrail", "width": 260, "tooltipField": "OVERRIDE_REASON",
-     "headerTooltip": "Hard rule that overrides the model: CMS NCCI edit, coding edit or missing prior auth"},
-    {"field": "RISK_SCORE", "headerName": "Risk", "width": 86, "type": "rightAligned", "sort": None,
+     "cellClassRules": {"route-block": "params.value == 'BLOCK'", "route-review": "params.value == 'REVIEW'",
+                        "route-auto": "params.value == 'AUTO_SUBMIT'"}},
+    {"field": "RISK_SCORE", "headerName": "Risk", "width": 92, "type": "rightAligned", "sort": None,
      "valueFormatter": {"function": "params.value == null ? '' : d3.format('.0f')(params.value)"},
-     "cellStyle": {"function": "({background: 'linear-gradient(90deg, #cbd5e1 ' + params.value + '%, "
-                               "transparent ' + params.value + '%)', fontWeight: 650})"}},
-    {"field": "AMOUNT", "headerName": "Billed", "width": 104, "type": "rightAligned",
+     # number on top, a thin bar underneath (length = risk), track in light grey
+     "cellStyle": {"function": "({backgroundImage: 'linear-gradient(#3f3f46, #3f3f46), linear-gradient(#ececee, #ececee)', "
+                               "backgroundRepeat: 'no-repeat', backgroundPosition: '14px calc(100% - 6px), 14px calc(100% - 6px)', "
+                               "backgroundSize: 'calc((100% - 28px) * ' + (params.value || 0) / 100 + ') 3px, calc(100% - 28px) 3px', "
+                               "fontWeight: 600})"}},
+    {"field": "AMOUNT", "headerName": "Billed", "width": 100, "type": "rightAligned",
      "valueFormatter": {"function": "d3.format('$,.0f')(params.value)"}},
-    {"field": "PAYER", "headerName": "Payer", "width": 168},
-    {"headerName": "CPT", "colId": "CPT", "width": 92, "cellClass": "mono",
+    # Why flagged: the hard-rule guardrail when one fired, otherwise the model's top risk factor - never blank
+    {"headerName": "Why flagged", "colId": "WHY", "flex": 1, "minWidth": 260, "tooltipField": "OVERRIDE_REASON",
+     "valueGetter": {"function": "params.data.GUARDRAIL ? '⛨ ' + params.data.GUARDRAIL : "
+                                 "(params.data.TOP_FACTOR || '')"},
+     "cellClassRules": {"why-guardrail": "params.data.GUARDRAIL"},
+     "headerTooltip": "⛨ = a hard rule (CMS NCCI edit, coding edit, payer prior-auth rule) set the route; "
+                      "otherwise the model's top risk factor"},
+    {"field": "PAYER", "headerName": "Payer", "width": 160},
+    {"headerName": "CPT", "colId": "CPT", "width": 88, "cellClass": "mono",
      "valueGetter": {"function": "params.data.CPT + (params.data.MODIFIER ? '-' + params.data.MODIFIER : '')"}},
     {"field": "ICD", "headerName": "ICD-10", "width": 88, "cellClass": "mono"},
-    {"field": "TOP_FACTOR", "headerName": "Top risk factor", "flex": 1, "minWidth": 210,
-     "tooltipField": "OVERRIDE_REASON"},
-    {"field": "CODING", "headerName": "Coding", "width": 92,
+    {"field": "CODING", "headerName": "Coding", "width": 90,
      "valueFormatter": {"function": "({FAIL: '✗ Fail', WARN: '⚠ Warn', PASS: '✓ Pass'})"
-                                    "[params.value] || ''"},
-     "cellClassRules": {"coding-fail": "x == 'FAIL'", "coding-warn": "x == 'WARN'"}},
-    {"field": "PA_PROB", "headerName": "PA need", "width": 92, "type": "rightAligned",
-     "valueFormatter": {"function": "params.value == null ? '' : d3.format('.0%')(params.value)"},
+                                    "[params.value] || '—'"},
+     "cellClassRules": {"coding-fail": "params.value == 'FAIL'", "coding-warn": "params.value == 'WARN'"}},
+    {"field": "PA_PROB", "headerName": "PA need", "width": 88, "type": "rightAligned",
+     "valueFormatter": {"function": "params.value == null ? '—' : d3.format('.0%')(params.value)"},
      "cellClassRules": {"pa-alert": "params.value >= 0.5 && params.data.HAS_PA == 0"}},
-    {"field": "FILING_DAYS_LEFT", "headerName": "Filing days", "width": 104, "type": "rightAligned",
-     "cellClassRules": {"late": "x < 15"}},
-    {"field": "LAST_ACTION", "headerName": "Last action", "width": 120},
-    {"field": "SERVICE_DATE", "headerName": "DOS", "width": 108},
-    {"field": "SPECIALTY", "headerName": "Specialty", "width": 170},
-    {"field": "CODER_ID", "headerName": "Coder", "width": 92},
+    {"field": "FILING_DAYS_LEFT", "headerName": "Filing days", "width": 100, "type": "rightAligned",
+     "cellClassRules": {"late": "params.value < 15"}},
+    {"field": "SERVICE_DATE", "headerName": "DOS", "width": 104},
+    {"field": "LAST_ACTION", "headerName": "Last action", "width": 124,
+     "valueFormatter": {"function": "params.value ? params.value.replace('FIX_', 'Fixed ').replace('_', ' ')"
+                                    ".toLowerCase().replace(/^./, c => c.toUpperCase()) : '—'"},
+     "cellClassRules": {"cell-muted": "!params.value"}},
+    {"field": "SPECIALTY", "headerName": "Specialty", "width": 160},
+    {"field": "CODER_ID", "headerName": "Coder", "width": 88},
+    # hidden, but kept for search (quick filter includes hidden columns)
+    {"field": "SOURCE_REF", "hide": True}, {"field": "GUARDRAIL", "hide": True},
+    {"field": "TOP_FACTOR", "hide": True},
 ]
 
 
@@ -69,7 +83,7 @@ def layout(params=None):
         html.Div([
             html.Div([html.Label("Route", htmlFor="q-route"),
                       dcc.RadioItems(id="q-route", options=[{"label": l, "value": v} for v, l in ROUTES],
-                                     value="ALL", inline=True, className="seg")], className="filter"),
+                                     value=_initial_route(params), inline=True, className="seg")], className="filter"),
             html.Div([html.Label("Payer", htmlFor="q-payer"),
                       dcc.Dropdown(id="q-payer", options=[], value=None, placeholder="All payers",
                                    className="dd")], className="filter filter-payer"),
@@ -97,7 +111,7 @@ def layout(params=None):
                     getRowId="params.data.CLAIM_ID",
                     dashGridOptions={
                         "rowSelection": {"mode": "singleRow", "checkboxes": False, "enableClickSelection": True},
-                        "rowHeight": 38, "headerHeight": 36, "tooltipShowDelay": 300,
+                        "rowHeight": 38, "headerHeight": 36, "tooltipShowDelay": 300, "includeHiddenColumnsInQuickFilter": True,
                         "suppressCellFocus": False, "overlayNoRowsTemplate": "No pending claims in this view",
                     },
                     style={"height": "640px", "width": "100%"},
@@ -106,6 +120,12 @@ def layout(params=None):
             html.Aside(id="q-panel", className="card panel", children=_empty_panel()),
         ], className="queue-split"),
     ])
+
+
+def _initial_route(params):
+    """Deep link from Command Center: /queue?route=BLOCK|REVIEW|AUTO_SUBMIT"""
+    r = ((params or {}).get("route") or "ALL").upper()
+    return r if r in dict(ROUTES) else "ALL"
 
 
 def _empty_panel():
@@ -321,28 +341,43 @@ def register(app, db):
         tiles = []
         for key, action in (("BLOCK", "BLOCK"), ("REVIEW", "REVIEW"), ("AUTO", "AUTO_SUBMIT")):
             st = STATUS[action]
+            active = route == action
             tiles.append(html.Div([
                 html.Div([html.Span(st["icon"], className="tile-icon", style={"color": st["color"]},
                                     **{"aria-hidden": "true"}), html.Span(st["label"], className="tile-label")]),
                 html.Div(f"{int(num(s[key + '_N'])):,}", className="tile-value"),
                 html.Div(f"{usd(s[key + '_AMT'])} billed · {st['hint']}", className="tile-detail"),
-            ], className="tile", style={"borderTopColor": st["color"]}))
-        tiles.append(html.Div([
+                html.Div("Showing these · click to clear" if active else "Click to filter", className="tile-cta"),
+            ], id={"type": "q-tile", "route": action}, n_clicks=0, role="button", tabIndex="0",
+               className="tile tile-click" + (" tile-active" if active else ""),
+               title=f"Show only {st['label']} claims" if not active else "Show all claims"))
+        tiles.append(dcc.Link([
             html.Div(html.Span("Submitted today", className="tile-label")),
             html.Div(f"{int(num(s['SUBMITTED_TODAY'])):,}", className="tile-value"),
             html.Div(f"{usd(s['SUBMITTED_AMT'])} sent to payers via FirstPass", className="tile-detail"),
-        ], className="tile tile-neutral"))
-        tiles.append(html.Div([
+            html.Div("Open activity log", className="tile-cta"),
+        ], href=db.base + "logs", className="tile tile-neutral tile-click"))
+        tiles.append(dcc.Link([
             html.Div(html.Span("Fixes applied today", className="tile-label")),
             html.Div(f"{int(num(s['FIXES_TODAY'])):,}", className="tile-value"),
             html.Div(f"{int(num(s['HOLDS_TODAY'])):,} on hold · every fix re-scored in-database",
                      className="tile-detail"),
-        ], className="tile tile-neutral"))
+            html.Div("Open activity log", className="tile-cta"),
+        ], href=db.base + "logs", className="tile tile-neutral tile-click"))
         n_clean = int(num(s["AUTO_N"]))
         label = f"✓ Submit {n_clean:,} clean claims" if n_clean else "No clean claims to submit"
         # coder persona: hide the coder column (it's always them); keep column order stable
         cols = [dict(c, hide=(persona == "coder")) if c.get("field") == "CODER_ID" else c for c in COLUMNS]
         return rows, tiles, label, n_clean == 0, cols
+
+    @app.callback(Output("q-route", "value"), Input({"type": "q-tile", "route": ALL}, "n_clicks"),
+                  State("q-route", "value"), prevent_initial_call=True)
+    def tile_filter(_clicks, current):
+        """Status tiles act as filters: click = show only that route, click the active one again = show all."""
+        if not (ctx.triggered and ctx.triggered[0].get("value")) or not isinstance(ctx.triggered_id, dict):
+            return no_update
+        picked = ctx.triggered_id["route"]
+        return "ALL" if current == picked else picked
 
     @app.callback(Output("q-grid", "dashGridOptions"), Input("q-search", "value"), prevent_initial_call=True)
     def search(text):

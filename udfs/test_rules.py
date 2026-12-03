@@ -45,24 +45,24 @@ def main():
 
     try:
         r0 = one(f"SELECT auto_submit_threshold A, block_threshold B, requires_prior_auth P FROM {S}.PAYER_RULES "
-                 "WHERE payer_id = 'UHC' AND cpt_code = '99213'")
+                 "WHERE payer_id = 'SUMMIT' AND cpt_code = '99213'")
         a0, b0 = int(r0["A"]), int(r0["B"])
         print("payer rules")
-        check("reason required", rule("UHC", "99213", a0, b0 + 1, "N", "")["OUTCOME"] == "REJECTED")
-        check("auto > block rejected", rule("UHC", "99213", 70, 60, "N")["OUTCOME"] == "REJECTED")
-        check("review band < 5 rejected", rule("UHC", "99213", 60, 62, "N")["OUTCOME"] == "REJECTED")
-        check("non-integer rejected", rule("UHC", "99213", "20.5", 65, "N")["OUTCOME"] == "REJECTED")
-        check("unknown rule rejected", rule("UHC", "00000", 20, 65, "N")["OUTCOME"] == "REJECTED")
-        check("no-op -> NOCHANGE", rule("UHC", "99213", a0, b0, "Y" if r0["P"] else "N")["OUTCOME"] == "NOCHANGE")
-        r = rule("UHC", "99213", a0 - 5, b0 - 10, "Y")
+        check("reason required", rule("SUMMIT", "99213", a0, b0 + 1, "N", "")["OUTCOME"] == "REJECTED")
+        check("auto > block rejected", rule("SUMMIT", "99213", 70, 60, "N")["OUTCOME"] == "REJECTED")
+        check("review band < 5 rejected", rule("SUMMIT", "99213", 60, 62, "N")["OUTCOME"] == "REJECTED")
+        check("non-integer rejected", rule("SUMMIT", "99213", "20.5", 65, "N")["OUTCOME"] == "REJECTED")
+        check("unknown rule rejected", rule("SUMMIT", "00000", 20, 65, "N")["OUTCOME"] == "REJECTED")
+        check("no-op -> NOCHANGE", rule("SUMMIT", "99213", a0, b0, "Y" if r0["P"] else "N")["OUTCOME"] == "NOCHANGE")
+        r = rule("SUMMIT", "99213", a0 - 5, b0 - 10, "Y")
         check("valid change OK, 3 fields", r["OUTCOME"] == "OK" and int(r["CHANGES"]) == 3, r)
-        n_audit = one(f"SELECT COUNT(*) N FROM {S}.RULE_CHANGES WHERE object_key = 'UHC/99213' AND actor = 'test'")["N"]
+        n_audit = one(f"SELECT COUNT(*) N FROM {S}.RULE_CHANGES WHERE object_key = 'SUMMIT/99213' AND actor = 'test'")["N"]
         check("audited old -> new", int(n_audit) == 3)
 
         print("filing limit / settings")
-        check("filing limit range", one(f"EXECUTE SCRIPT {S}.shield_set_filing_limit('UHC', '10', 'test', 'too short')")
+        check("filing limit range", one(f"EXECUTE SCRIPT {S}.shield_set_filing_limit('SUMMIT', '10', 'test', 'too short')")
               ["OUTCOME"] == "REJECTED")
-        check("filing limit OK", one(f"EXECUTE SCRIPT {S}.shield_set_filing_limit('UHC', '95', 'test', 'contract amendment')")
+        check("filing limit OK", one(f"EXECUTE SCRIPT {S}.shield_set_filing_limit('SUMMIT', '95', 'test', 'contract amendment')")
               ["OUTCOME"] == "OK")
         check("setting range", one(f"EXECUTE SCRIPT {S}.shield_set_setting('pa_guardrail_prob', '0.05', 'test', 'too low!')")
               ["OUTCOME"] == "REJECTED")

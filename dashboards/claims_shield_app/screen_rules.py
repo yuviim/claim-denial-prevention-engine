@@ -85,7 +85,7 @@ def _results_banner(results, rescored=None):
 def _reason_row(prefix, label):
     return html.Div([
         dcc.Input(id=f"{prefix}-reason", type="text", className="input reason-input", debounce=False,
-                  placeholder="Reason for the change (required, audited) — e.g. 'UHC 2026 policy update'"),
+                  placeholder="Reason for the change (required, audited) — e.g. 'SUMMIT 2026 policy update'"),
         html.Button(label, id=f"{prefix}-apply", n_clicks=0, className="btn btn-primary", disabled=True),
     ], className="apply-row")
 
@@ -116,7 +116,7 @@ def _thresholds_tab(params):
     return html.Div([
         html.Div([
             html.Div([html.Label("Payer", htmlFor="rl-payer"),
-                      dcc.Dropdown(id="rl-payer", value=params.get("payer", "UHC"), clearable=False, className="dd")],
+                      dcc.Dropdown(id="rl-payer", value=params.get("payer", "SUMMIT"), clearable=False, className="dd")],
                      className="filter filter-payer"),
             html.Span(id="rl-payer-info", className="asof"),
         ], className="filters"),
@@ -245,7 +245,7 @@ def _alerts_tab():
                        columnDefs=[
                            {"field": "FIRED_AT", "headerName": "Fired", "width": 160, "cellClass": "mono"},
                            {"field": "SEVERITY", "width": 105,
-                            "cellClassRules": {"coding-fail": "x == 'CRITICAL'", "coding-warn": "x == 'WARNING'"}},
+                            "cellClassRules": {"coding-fail": "params.value == 'CRITICAL'", "coding-warn": "params.value == 'WARNING'"}},
                            {"field": "TITLE", "headerName": "Alert", "flex": 1, "minWidth": 320, "tooltipField": "TITLE"},
                            {"field": "CLAIM_ID", "headerName": "Claim", "width": 130, "cellClass": "mono",
                             "cellRenderer": "markdown"},
@@ -277,7 +277,7 @@ def register(app, db):
             return [], no_update
         opts = [{"label": f"{r['PAYER_NAME']} ({r['PAYER_ID']})", "value": r["PAYER_ID"]} for r in rows]
         ids = [o["value"] for o in opts]
-        return opts, current if current in ids else ("UHC" if "UHC" in ids else ids[0])
+        return opts, current if current in ids else ("SUMMIT" if "SUMMIT" in ids else ids[0])
 
     @app.callback(Output("rl-grid", "rowData"), Output("rl-sim", "data"), Output("rl-payer-info", "children"),
                   Input("rl-payer", "value"), Input("rl-version", "data"))
@@ -340,7 +340,7 @@ def register(app, db):
                 html.Tr(html.Td(html.B("Pending queue (now)"), colSpan=4), className="group-row"),
                 row("✓ Auto-submit", pc["AUTO_SUBMIT"][0], pn["AUTO_SUBMIT"][0], good_down=False),
                 row("⚠ Human review", pc["REVIEW"][0], pn["REVIEW"][0]),
-                row("⛔ Block", pc["BLOCK"][0], pn["BLOCK"][0]),
+                row("⊘ Block", pc["BLOCK"][0], pn["BLOCK"][0]),
                 html.Tr(html.Td(html.B(f"Backtest · {hc['n']:,} claims adjudicated since go-live"), colSpan=4),
                         className="group-row"),
                 row("Denials caught before submission", rate(hc, "caught", "denied"), rate(hn, "caught", "denied"),

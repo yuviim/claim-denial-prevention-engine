@@ -14,15 +14,13 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SLC_NAME="${SLC_NAME:-python3_shield_v1}"
-DEPLOY_DIR="${EXASOL_DEPLOYMENT_DIR:-$HOME/.exasol/personal/deployments/default}"
-BUCKET_DIR="/var/lib/exa/bucketfs/bfsdefault/default"
+# Exasol Personal 2.5: no SSH key - run on the VM host through the launcher; BucketFS lives on its host share
+DEPLOYMENT="${EXASOL_DEPLOYMENT:-starter-kit-local}"
+BUCKET_DIR="/mnt/host/exa/bucketfs/bfsdefault/default"   # the DB sees this as /buckets/bfsdefault/default
 BUILD_DIR="/var/tmp/claims-shield-slc"
 IMAGE="localhost/claims-shield-slc:${SLC_NAME}"
 
-SSH_PORT="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['connection']['sshPort'])" "$DEPLOY_DIR/deployment.json")"
-SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i "$DEPLOY_DIR/local/node_access.pem")
-vm()  { ssh "${SSH_OPTS[@]}" -p "$SSH_PORT" root@127.0.0.1 "$@"; }
-vcp() { scp "${SSH_OPTS[@]}" -P "$SSH_PORT" "$@"; }
+vm() { exakit exasol shell host -d "$DEPLOYMENT" -- sh -c "$*" 2> >(grep -v '^Using named' >&2); }
 
 echo "==> Locating official python-3.12 SLC base image in the VM"
 BASE_IMAGE="$(vm "podman images --format '{{.Repository}}:{{.Tag}}' | grep 'script-language-container:standard-EXASOL-all-python-3.12' | head -1")"
@@ -36,7 +34,8 @@ fi
 
 echo "==> Copying build context to VM:$BUILD_DIR"
 vm "rm -rf $BUILD_DIR && mkdir -p $BUILD_DIR"
-vcp "$HERE/Containerfile" "$HERE/requirements-shield.txt" "root@127.0.0.1:$BUILD_DIR/"
+vm "mkdir -p $BUCKET_DIR"
+for f in Containerfile requirements-shield.txt; do vm "cat > $BUILD_DIR/$f" < "$HERE/$f"; done
 
 echo "==> Building $IMAGE (linux/arm64, native)"
 vm "cd $BUILD_DIR && podman build --build-arg BASE_IMAGE='$BASE_IMAGE' -t '$IMAGE' -f Containerfile ."
